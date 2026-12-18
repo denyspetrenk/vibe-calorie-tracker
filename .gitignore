@@ -1,0 +1,23 @@
+# Created by https://www.toptal.com/developers/gitignore/api/nuxtjs,dotenv
+# Edit at https://www.toptal.com/developers/gitignore?templates=nuxtjs,dotenv
+
+### dotenv ###
+.env
+
+### NuxtJS ###
+# Generated dirs
+dist
+.nuxt
+.nuxt-*
+.output
+.gen
+
+# Node dependencies
+node_modules
+
+# System files
+*.log
+
+# End of https://www.toptal.com/developers/gitignore/api/nuxtjs,dotenv
+# CaloriBOO runtime data
+/data
