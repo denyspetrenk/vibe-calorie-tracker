@@ -67,7 +67,7 @@ useHead({ title: computed(() => `${t('settingsTitle')} · CaloriBOO`) })
           <span class="text-sm font-semibold">{{ l.native }}</span>
           <span
             v-if="locale === l.code"
-            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[#10170d]"
+            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"
           >
             <Check class="size-3.5" :stroke-width="3" />
           </span>

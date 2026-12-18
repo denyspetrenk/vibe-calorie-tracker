@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
         role="dialog"
         aria-modal="true"
       >
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-[3px]" @click="onBackdrop" />
+        <div class="absolute inset-0 bg-black/65" @click="onBackdrop" />
         <div
           class="sheet-panel sheet-in relative flex max-h-[93dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-h-[88dvh] sm:rounded-[28px]"
           :class="wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'"

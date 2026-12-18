@@ -45,7 +45,7 @@ function barTitle(d: { date: string; calories: number; burned: number }) {
         class="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-[var(--accent)]/60"
         :style="{ bottom: `${targetPct}%` }"
       >
-        <span class="absolute -top-5 right-0 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)] backdrop-blur-sm">
+        <span class="absolute -top-5 right-0 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
           {{ t('targetLine', { n: formatNumber(target) }) }}
         </span>
       </div>
@@ -59,7 +59,7 @@ function barTitle(d: { date: string; calories: number; burned: number }) {
           :title="barTitle(d)"
         >
           <div
-            class="relative w-full overflow-hidden rounded-t-[3px] transition-all duration-500"
+            class="relative w-full overflow-hidden rounded-t-[3px]"
             :style="barStyle(d)"
             :class="d.logged ? '' : 'opacity-30'"
           >

@@ -47,7 +47,6 @@ const offset = computed(() => circumference.value * (1 - pct.value))
 
 <style scoped>
 .ring-stroke {
-  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1), stroke 300ms ease;
-  filter: drop-shadow(0 0 6px rgba(201, 247, 126, 0.35));
+  transition: stroke-dashoffset 300ms ease-out, stroke 200ms ease;
 }
 </style>

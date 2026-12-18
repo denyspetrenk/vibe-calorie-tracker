@@ -1,7 +1,7 @@
 import { NUTRIENTS, normalizeNutrients } from '~~/shared/nutrients'
 import { MEALS } from '~~/shared/types'
 import type { MealKey, UnitKey } from '~~/shared/types'
-import { addDays, isValidISO, pad2, toISO } from '~~/shared/dates'
+import { addDays, isFutureISO, isValidISO, pad2, toISO } from '~~/shared/dates'
 import { normHeader, parseCsv, parseNumberCell } from './csv'
 
 export type CronFileType = 'servings' | 'exercises' | 'biometrics' | 'dailysummary' | 'unknown'
@@ -159,7 +159,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
       const row = rows[r]!
       const date = parseCronometerDate(get(row, dateCol))
       const name = String(get(row, nameCol) || '').trim()
-      if (!date || !name) { out.skipped++; continue }
+      if (!date || isFutureISO(date) || !name) { out.skipped++; continue }
       const amountRaw = parseNumberCell(get(row, amountCol))
       const amount = amountRaw > 0 ? amountRaw : 100
       const { unit, factor } = mapUnit(get(row, unitCol))
@@ -199,7 +199,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
       const row = rows[r]!
       const date = parseCronometerDate(get(row, dateCol))
       const name = String(get(row, nameCol) || get(row, findCol(norm, ['notes', 'description'])) || 'Exercise').trim()
-      if (!date) { out.skipped++; continue }
+      if (!date || isFutureISO(date)) { out.skipped++; continue }
       const minutes = Math.max(0, parseNumberCell(get(row, minutesCol)))
       const calories = Math.max(0, parseNumberCell(get(row, calCol)))
       if (!name && !calories) { out.skipped++; continue }
@@ -228,6 +228,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
         const date = parseCronometerDate(get(row, dateCol))
         const metric = String(get(row, metricCol) || '').toLowerCase()
         if (!date || !metric.includes('weight')) continue
+        if (isFutureISO(date)) { out.skipped++; continue }
         const value = parseNumberCell(get(row, valueCol))
         if (!(value > 0)) { out.skipped++; continue }
         const unit = String(get(row, unitCol) || '').toLowerCase()
@@ -240,7 +241,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
       for (let r = 1; r < rows.length; r++) {
         const row = rows[r]!
         const date = parseCronometerDate(get(row, dateCol))
-        if (!date) { out.skipped++; continue }
+        if (!date || isFutureISO(date)) { out.skipped++; continue }
         const value = parseNumberCell(get(row, weightCol))
         if (!(value > 0)) { out.skipped++; continue }
         const lb = headerIsLb || value > 300
@@ -270,7 +271,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
     for (let r = 1; r < rows.length; r++) {
       const row = rows[r]!
       const date = parseCronometerDate(get(row, dateCol))
-      if (!date) { out.skipped++; continue }
+      if (!date || isFutureISO(date)) { out.skipped++; continue }
       const calories = parseNumberCell(get(row, cols.calories))
       if (!(calories > 0)) { out.skipped++; continue }
       out.daily.push({

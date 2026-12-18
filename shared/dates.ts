@@ -19,6 +19,14 @@ export function todayISO(now: Date = new Date()): string {
   return toISO(now)
 }
 
+export function isFutureISO(iso: string, now: Date = new Date()): boolean {
+  return isValidISO(iso) && iso > todayISO(now)
+}
+
+export function clampDateToToday(iso: string): string {
+  return isValidISO(iso) && !isFutureISO(iso) ? iso : todayISO()
+}
+
 export function nowISO(): string {
   return new Date().toISOString()
 }

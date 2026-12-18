@@ -1,4 +1,4 @@
-import { addDays, isValidISO, todayISO } from '~~/shared/dates'
+import { addDays, isFutureISO, isValidISO, todayISO } from '~~/shared/dates'
 import { computeTargets } from '~~/shared/units'
 import { scaleNutrients } from '~~/shared/nutrients'
 
@@ -18,7 +18,7 @@ export default defineEventHandler((event) => {
   const user = requireUser(event)
   const query = getQuery(event)
   const days = [7, 30, 90].includes(Number(query.days)) ? Number(query.days) : 7
-  const end = isValidISO(query.end) ? query.end : todayISO()
+  const end = isValidISO(query.end) && !isFutureISO(query.end) ? query.end : todayISO()
   const start = addDays(end, -(days - 1))
   const db = useDb()
 

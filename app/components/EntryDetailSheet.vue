@@ -40,8 +40,8 @@ function init() {
   qty.value = formatQuantity(e.quantity || e.amountG)
   unit.value = e.unit
   meal.value = e.meal
-  date.value = e.date
-  copyDate.value = addDays(e.date, 1)
+  date.value = clampDateToToday(e.date)
+  copyDate.value = clampDateToToday(addDays(clampDateToToday(e.date), 1))
   confirmDelete.value = false
   error.value = ''
   nextTick(() => { ready.value = true })
@@ -100,6 +100,7 @@ async function save() {
     return
   }
   if (!isValidISO(date.value)) { error.value = t('error'); return }
+  if (isFutureISO(date.value)) { error.value = t('futureDateNotAllowed'); return }
   busy.value = 'save'
   error.value = ''
   try {
@@ -120,6 +121,7 @@ async function save() {
 async function duplicate() {
   const e = props.entry
   if (!e || busy.value) return
+  if (isFutureISO(e.date)) { error.value = t('futureDateNotAllowed'); return }
   busy.value = 'duplicate'
   try {
     await $fetch(`/api/entries/${e.id}/duplicate`, { method: 'POST', body: {} })
@@ -137,6 +139,7 @@ async function copyToDay() {
   const e = props.entry
   if (!e || busy.value) return
   if (!isValidISO(copyDate.value)) { error.value = t('error'); return }
+  if (isFutureISO(copyDate.value)) { error.value = t('futureDateNotAllowed'); return }
   busy.value = 'copy'
   error.value = ''
   try {
@@ -196,7 +199,7 @@ async function remove() {
           </div>
           <div>
             <label class="label" for="ed-date">{{ t('date') }}</label>
-            <input id="ed-date" v-model="date" class="field" type="date">
+            <input id="ed-date" v-model="date" class="field" type="date" :max="todayISO()">
           </div>
         </div>
         <p class="num mt-3 text-xs text-white/45">{{ t('entryAmountSummary', { amount: formatQuantity(Number(qty) || 0), unit: unitLabel(unit, locale), grams: formatNumber(grams, 1) }) }}</p>
@@ -222,7 +225,7 @@ async function remove() {
           <CopyPlus class="size-4" />{{ t('duplicate') }}
         </button>
         <div class="flex gap-2">
-          <input v-model="copyDate" class="field min-w-0 flex-1 !py-2 text-sm" type="date" :aria-label="t('duplicateToDay')">
+          <input v-model="copyDate" class="field min-w-0 flex-1 !py-2 text-sm" type="date" :max="todayISO()" :aria-label="t('duplicateToDay')">
           <button type="button" class="btn btn-ghost shrink-0" :disabled="!!busy" @click="copyToDay">
             <CalendarClock class="size-4" /><span class="hidden sm:inline">{{ t('copy') }}</span>
           </button>

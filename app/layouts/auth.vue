@@ -13,7 +13,7 @@ const { t } = useI18n()
 
     <div class="w-full max-w-md fade-up">
       <div class="mb-7 flex flex-col items-center text-center">
-        <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-[var(--accent)] text-[#10170d] shadow-[0_14px_40px_-10px_rgba(201,247,126,0.8)]">
+        <span class="mb-4 flex size-14 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]">
           <Leaf class="size-7" :stroke-width="2.2" />
         </span>
         <span class="font-serif text-3xl tracking-tight text-white">CaloriBOO</span>

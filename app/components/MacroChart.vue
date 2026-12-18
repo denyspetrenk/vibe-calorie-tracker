@@ -45,7 +45,7 @@ function title(d: { date: string; protein: number; carbs: number; fat: number })
           :title="title(d)"
         >
           <div
-            class="flex w-full flex-col-reverse overflow-hidden rounded-t-[3px] transition-all duration-500"
+            class="flex w-full flex-col-reverse overflow-hidden rounded-t-[3px]"
             :class="d.logged ? '' : 'opacity-25'"
             :style="{ height: `${Math.max(d.logged ? 3 : 0, (segs(d).total / maxTotal) * 100)}%` }"
           >

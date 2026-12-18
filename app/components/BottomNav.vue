@@ -35,7 +35,7 @@ const isSettings = computed(() => route.path.startsWith('/settings'))
 
       <NuxtLink
         :to="todayLink"
-        class="mx-1 flex size-12 -translate-y-3 items-center justify-center rounded-full bg-[var(--accent)] text-[#10170d] shadow-[0_10px_30px_-6px_rgba(201,247,126,0.65)] transition-transform active:scale-95"
+        class="mx-1 flex size-12 -translate-y-3 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"
         :aria-label="t('navAdd')"
       >
         <Plus class="size-6" :stroke-width="2.4" />

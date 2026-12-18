@@ -16,11 +16,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
       v-for="opt in props.options"
       :key="opt.value"
       type="button"
-      class="shrink-0 rounded-full font-medium transition-all duration-200"
+      class="shrink-0 rounded-full font-medium transition-colors duration-150"
       :class="[
         props.size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-1.5 text-[13px]',
         props.modelValue === opt.value
-          ? 'bg-[var(--accent)] text-[#10170d] shadow-[0_4px_14px_-4px_rgba(201,247,126,0.6)]'
+          ? 'bg-[var(--accent)] text-[var(--on-accent)]'
           : 'text-[var(--color-boo-muted)] hover:text-white',
       ]"
       @click="emit('update:modelValue', opt.value)"

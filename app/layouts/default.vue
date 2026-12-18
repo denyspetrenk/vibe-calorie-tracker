@@ -24,13 +24,13 @@ const nav = computed(() => [
     <VideoBackground />
     <header class="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pb-2 pt-[max(0.85rem,env(safe-area-inset-top))] sm:px-6">
       <NuxtLink to="/" class="group flex items-center gap-2.5" :aria-label="t('appName')">
-        <span class="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] text-[#10170d] shadow-[0_8px_24px_-8px_rgba(201,247,126,0.8)] transition-transform group-active:scale-95">
+        <span class="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]">
           <Leaf class="size-[18px]" :stroke-width="2.2" />
         </span>
         <span class="font-serif text-[22px] leading-none tracking-tight text-white/95">CaloriBOO</span>
       </NuxtLink>
 
-      <div class="hidden items-center gap-1 rounded-full border border-white/10 bg-black/20 p-1 backdrop-blur-xl lg:flex">
+      <div class="hidden items-center gap-1 rounded-full border border-white/10 bg-[rgba(12,20,16,0.78)] p-1 lg:flex">
         <NuxtLink
           v-for="item in nav"
           :key="item.to"

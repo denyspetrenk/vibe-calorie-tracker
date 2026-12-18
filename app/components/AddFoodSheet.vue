@@ -120,7 +120,7 @@ function resetState() {
   quick.fat = ''
   quick.fiber = ''
   addMeal.value = props.meal
-  addDate.value = props.date
+  addDate.value = clampDateToToday(props.date)
 }
 
 async function loadLists() {
@@ -229,7 +229,7 @@ function chosen(food: Food) {
   unit.value = 'g'
   qty.value = '100'
   addMeal.value = props.meal
-  addDate.value = props.date
+  addDate.value = clampDateToToday(props.date)
   error.value = ''
   step.value = 'amount'
   nextTick(() => { amountReady.value = true })
@@ -265,7 +265,7 @@ function openCustomEdit(food: Food) {
 function openQuick() {
   error.value = ''
   addMeal.value = props.meal
-  addDate.value = props.date
+  addDate.value = clampDateToToday(props.date)
   step.value = 'quick'
 }
 
@@ -302,6 +302,10 @@ async function addFood() {
   const food = selected.value
   if (!food || adding.value) return
   if (grams.value <= 0) { error.value = t('amount') + ' > 0'; return }
+  if (!isValidISO(addDate.value) || isFutureISO(addDate.value)) {
+    error.value = t('futureDateNotAllowed')
+    return
+  }
   adding.value = true
   error.value = ''
   try {
@@ -331,6 +335,10 @@ async function saveQuick() {
   const cal = Number(quick.calories)
   if (!quick.calories || !Number.isFinite(cal) || cal < 0) {
     error.value = t('caloriesRequired')
+    return
+  }
+  if (!isValidISO(addDate.value) || isFutureISO(addDate.value)) {
+    error.value = t('futureDateNotAllowed')
     return
   }
   quickSaving.value = true
@@ -365,7 +373,7 @@ async function onCustomSaved(food: Food, created: boolean) {
   if (created) {
     selected.value = food
     addMeal.value = props.meal
-    addDate.value = props.date
+    addDate.value = clampDateToToday(props.date)
     amountReady.value = false
     unit.value = 'g'
     qty.value = '100'
@@ -591,7 +599,7 @@ async function onCustomDeleted() {
         </div>
         <div>
           <label class="label" for="af-date">{{ t('date') }}</label>
-          <input id="af-date" v-model="addDate" class="field" type="date">
+          <input id="af-date" v-model="addDate" class="field" type="date" :max="todayISO()">
         </div>
       </div>
 
@@ -657,7 +665,7 @@ async function onCustomDeleted() {
         </div>
         <div>
           <label class="label" for="q-date">{{ t('date') }}</label>
-          <input id="q-date" v-model="addDate" class="field" type="date">
+          <input id="q-date" v-model="addDate" class="field" type="date" :max="todayISO()">
         </div>
       </div>
 

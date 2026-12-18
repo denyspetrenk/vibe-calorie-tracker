@@ -1,4 +1,4 @@
-import { isValidISO, todayISO } from '~~/shared/dates'
+import { clampDateToToday, isValidISO, todayISO } from '~~/shared/dates'
 
 const PUBLIC_PATHS = ['/login', '/setup', '/register']
 
@@ -29,6 +29,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (isPublic) return navigateTo('/')
   if (to.path === '/') {
-    return navigateTo(`/day/${isValidISO(to.query.date) ? to.query.date : todayISO()}`)
+    return navigateTo(`/day/${isValidISO(to.query.date) ? clampDateToToday(to.query.date) : todayISO()}`)
   }
 })

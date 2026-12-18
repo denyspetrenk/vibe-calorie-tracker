@@ -30,7 +30,7 @@ const totalMinutes = computed(() => props.exercises.reduce((a, e) => a + Number(
       </div>
       <button
         type="button"
-        class="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] text-[#10170d] shadow-[0_6px_18px_-6px_rgba(201,247,126,0.7)] transition-transform active:scale-95"
+        class="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"
         :aria-label="t('addExercise')"
         @click="emit('add')"
       >

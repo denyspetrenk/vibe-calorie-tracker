@@ -6,14 +6,31 @@ const emit = defineEmits<{ change: [date: string] }>()
 
 const { t, formatDate } = useI18n()
 
-const isToday = computed(() => props.date === todayISO())
+const today = computed(() => todayISO())
+const isToday = computed(() => props.date >= today.value)
+const canGoNext = computed(() => props.date < today.value)
 const label = computed(() => {
   const d = props.date
-  const today = todayISO()
-  if (d === addDays(today, -1)) return t('yesterday')
-  if (d === addDays(today, 1)) return t('tomorrow')
+  const t0 = today.value
+  if (d === addDays(t0, -1)) return t('yesterday')
+  if (d === addDays(t0, 1)) return t('tomorrow')
   return t('today')
 })
+
+function goNext() {
+  if (!canGoNext.value) return
+  emit('change', addDays(props.date, 1))
+}
+
+function onDateChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const value = input.value
+  if (!isValidISO(value) || isFutureISO(value)) {
+    input.value = props.date
+    return
+  }
+  emit('change', value)
+}
 </script>
 
 <template>
@@ -31,16 +48,19 @@ const label = computed(() => {
       <input
         :value="props.date"
         type="date"
+        :max="today"
         class="absolute inset-0 cursor-pointer opacity-0"
         :aria-label="t('date')"
-        @change="emit('change', ($event.target as HTMLInputElement).value)"
+        @change="onDateChange"
       >
     </label>
     <button
       type="button"
-      class="flex size-9 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+      class="flex size-9 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-white/65 disabled:active:scale-100"
       :aria-label="t('next')"
-      @click="emit('change', addDays(props.date, 1))"
+      :disabled="!canGoNext"
+      :aria-disabled="!canGoNext"
+      @click="goNext"
     >
       <ChevronRight class="size-4" />
     </button>

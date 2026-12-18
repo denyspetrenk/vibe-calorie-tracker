@@ -1,4 +1,4 @@
-import { isValidISO } from '~~/shared/dates'
+import { isFutureISO, isValidISO } from '~~/shared/dates'
 
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const date = body.date
   if (!isValidISO(date)) throw createError({ statusCode: 400, statusMessage: 'Invalid date' })
+  if (isFutureISO(date)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
   const name = String(body.name || '').trim().slice(0, 100)
   if (!name) throw createError({ statusCode: 400, statusMessage: 'Name is required' })
   const minutes = Math.max(0, Math.min(1440, Number(body.minutes) || 0))

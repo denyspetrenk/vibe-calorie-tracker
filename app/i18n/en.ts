@@ -117,6 +117,7 @@ const en = {
   quantity: 'Quantity',
   meal: 'Meal',
   date: 'Date',
+  futureDateNotAllowed: 'Future dates are not allowed. Choose today or an earlier date.',
   calories: 'Calories',
   kcal: 'kcal',
   protein: 'Protein',

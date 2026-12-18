@@ -163,8 +163,8 @@ async function removeVideo(id: number) {
           @click="setEnabled(!enabled)"
         >
           <span
-            class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200"
-            :class="enabled ? 'translate-x-[22px]' : 'translate-x-0.5'"
+            class="absolute top-0.5 size-5 rounded-full shadow transition-transform duration-200"
+            :class="enabled ? 'translate-x-[22px] bg-[var(--on-accent)]' : 'translate-x-0.5 bg-white/85'"
           />
         </button>
       </label>

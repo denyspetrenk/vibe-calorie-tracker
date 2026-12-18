@@ -31,7 +31,7 @@ const rangeOptions = computed(() => [
 let seq = 0
 async function load() {
   const mySeq = ++seq
-  loading.value = true
+  if (!data.value) loading.value = true
   error.value = ''
   try {
     const res = await $fetch<StatsResponse>('/api/stats', { query: { days: days.value } })
@@ -39,7 +39,9 @@ async function load() {
     data.value = res
   } catch (err) {
     if (mySeq !== seq) return
-    error.value = apiErrorMessage(err, t('error'))
+    const message = apiErrorMessage(err, t('error'))
+    if (data.value) toast.error(message)
+    else error.value = message
   } finally {
     if (mySeq === seq) loading.value = false
   }
@@ -108,7 +110,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
     </section>
 
     <!-- Loading -->
-    <div v-if="loading" class="space-y-4">
+    <div v-if="loading && !data" class="space-y-4">
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div v-for="i in 6" :key="i" class="glass h-24 animate-pulse opacity-60" />
       </div>
@@ -117,7 +119,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
     </div>
 
     <!-- Error -->
-    <div v-else-if="error" class="glass mx-auto flex max-w-md flex-col items-center gap-3 p-6 text-center">
+    <div v-else-if="error && !data" class="glass mx-auto flex max-w-md flex-col items-center gap-3 p-6 text-center">
       <span class="flex size-11 items-center justify-center rounded-full bg-[rgba(255,138,122,0.15)] text-[#ff9f8a]">
         <AlertCircle class="size-5" />
       </span>
@@ -145,7 +147,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
       </section>
 
       <!-- Empty -->
-      <section v-if="!hasAnyData" class="glass flex flex-col items-center gap-2 px-6 py-12 text-center fade-up">
+      <section v-if="!hasAnyData" class="glass flex flex-col items-center gap-2 px-6 py-12 text-center">
         <span class="flex size-12 items-center justify-center rounded-2xl bg-white/[0.06] text-white/40">
           <ChartColumnBig class="size-6" />
         </span>
@@ -155,7 +157,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
 
       <!-- Charts -->
       <template v-else>
-        <section class="glass p-5 sm:p-6 fade-up">
+        <section class="glass p-5 sm:p-6">
           <div class="mb-4 flex items-start gap-2.5">
             <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(201,247,126,0.14)] text-[var(--accent)]">
               <Flame class="size-[18px]" />
@@ -169,7 +171,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
         </section>
 
         <div class="grid gap-4 lg:grid-cols-2">
-          <section class="glass p-5 sm:p-6 fade-up">
+          <section class="glass p-5 sm:p-6">
             <div class="mb-4 flex items-start gap-2.5">
               <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(159,216,255,0.14)] text-[#9fd8ff]">
                 <UtensilsCrossed class="size-[18px]" />
@@ -182,7 +184,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
             <MacroChart :series="data.series" />
           </section>
 
-          <section class="glass p-5 sm:p-6 fade-up">
+          <section class="glass p-5 sm:p-6">
             <div class="mb-4 flex items-start justify-between gap-3">
               <div class="flex items-start gap-2.5">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(143,227,196,0.14)] text-[#8fe3c4]">

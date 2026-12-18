@@ -11,7 +11,7 @@ const { toasts, dismiss } = useToast()
         <div
           v-for="toast in toasts"
           :key="toast.id"
-          class="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-sm font-medium shadow-2xl backdrop-blur-xl"
+          class="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-2xl border px-4 py-2.5 text-sm font-medium shadow-xl"
           :class="toast.type === 'error'
             ? 'border-[rgba(255,138,122,0.4)] bg-[rgba(60,22,18,0.92)] text-[#ffd6cf]'
             : toast.type === 'info'

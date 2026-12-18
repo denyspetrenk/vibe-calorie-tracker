@@ -26,8 +26,15 @@ const auth = useAuth()
 
 const date = computed(() => {
   const p = route.params.date
-  return typeof p === 'string' && isValidISO(p) ? p : todayISO()
+  if (typeof p === 'string' && isValidISO(p)) return clampDateToToday(p)
+  return todayISO()
 })
+
+watch(() => route.params.date, (p) => {
+  if (typeof p === 'string' && isValidISO(p) && isFutureISO(p)) {
+    router.replace({ path: `/day/${todayISO()}`, query: route.query })
+  }
+}, { immediate: true })
 
 const data = ref<DiaryResponse | null>(null)
 const loading = ref(true)
@@ -109,7 +116,7 @@ const isToday = computed(() => date.value === todayISO())
 useHead({ title: computed(() => `${heroDate.value} · CaloriBOO`) })
 
 function go(d: string) {
-  if (!isValidISO(d)) return
+  if (!isValidISO(d) || isFutureISO(d)) return
   navigateTo(`/day/${d}`)
 }
 
@@ -124,6 +131,7 @@ function openEntry(entry: Entry) {
 }
 
 async function copyYesterdayMeal(meal?: MealKey) {
+  if (isFutureISO(date.value)) return
   const from = addDays(date.value, -1)
   try {
     const res = await $fetch<{ copied: number }>('/api/entries/copy', {

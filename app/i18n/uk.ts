@@ -114,6 +114,7 @@ const uk: Record<MessageKey, string> = {
   quantity: 'Кількість',
   meal: 'Прийом їжі',
   date: 'Дата',
+  futureDateNotAllowed: 'Майбутні дати недоступні. Виберіть сьогодні або ранішу дату.',
   calories: 'Калорії',
   kcal: 'ккал',
   protein: 'Білки',
