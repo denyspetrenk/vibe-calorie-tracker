@@ -16,7 +16,7 @@
 :root {
   color-scheme: dark;
   --accent: #c9f77e;
-  --on-accent: #0b1220;
+  --on-accent: #0f172a;
   --accent-soft: rgba(201, 247, 126, 0.14);
   --mint: #8fe3c4;
   --coral: #ff9f8a;
@@ -55,22 +55,24 @@ body {
   color: #fff;
 }
 
-h1, h2, h3, h4 {
-  margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
+@layer base {
+  h1, h2, h3, h4 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
 
-p { margin: 0; }
+  p { margin: 0; }
 
-button {
-  font: inherit;
-  color: inherit;
-}
+  button {
+    font: inherit;
+    color: inherit;
+  }
 
-input, textarea, select {
-  font: inherit;
-  color: inherit;
+  input, textarea, select {
+    font: inherit;
+    color: inherit;
+  }
 }
 
 /* ---------- Flat green-slate surfaces ---------- */
@@ -296,34 +298,3 @@ input[type="range"] {
   accent-color: var(--accent);
 }
 
-/* Video background */
-.bg-video {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
-  pointer-events: none;
-}
-
-.bg-video-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(6, 11, 8, 0.62) 0%, rgba(6, 11, 8, 0.38) 35%, rgba(6, 11, 8, 0.72) 100%),
-    radial-gradient(120% 80% at 50% 0%, transparent 30%, rgba(6, 11, 8, 0.5) 100%);
-}
-
-.bg-fallback {
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
-  background:
-    radial-gradient(80% 60% at 15% 0%, rgba(74, 122, 96, 0.32), transparent 62%),
-    radial-gradient(70% 55% at 88% 18%, rgba(50, 82, 96, 0.3), transparent 65%),
-    #0a1110;
-}

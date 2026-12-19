@@ -6,7 +6,6 @@ const { t } = useI18n()
 
 <template>
   <div class="relative flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-    <VideoBackground />
     <div class="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">
       <LanguageToggle />
     </div>

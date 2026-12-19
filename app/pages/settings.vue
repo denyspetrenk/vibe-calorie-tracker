@@ -75,8 +75,6 @@ useHead({ title: computed(() => `${t('settingsTitle')} · CaloriBOO`) })
       </div>
     </section>
 
-    <VideoSettings />
-
     <ImportExportSettings />
 
     <AccountSettings />

@@ -29,7 +29,7 @@ COPY --from=build /app/.output ./.output
 COPY --from=build /app/package.json ./package.json
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN mkdir -p /data/videos && chmod +x /usr/local/bin/docker-entrypoint.sh
+RUN mkdir -p /data && chmod +x /usr/local/bin/docker-entrypoint.sh
 
 VOLUME ["/data"]
 EXPOSE 5879

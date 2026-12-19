@@ -1,6 +1,6 @@
 # CaloriBOO
 
-A calm, personal calorie & nutrient tracker with a liquid-glass interface, daily nature video backgrounds, and full English / Ukrainian support. Built with Nuxt 4 as a phone-first PWA and designed to run on a Raspberry Pi 4 via Docker on port **5879**. Each person gets their own private diary — food, weight, exercise, targets, videos and settings are all isolated per user.
+A calm, personal calorie & nutrient tracker with a liquid-glass interface and full English / Ukrainian support. Built with Nuxt 4 as a phone-first PWA and designed to run on a Raspberry Pi 4 via Docker on port **5879**. Each person gets their own private diary — food, weight, exercise, targets and settings are all isolated per user.
 
 ## Features
 
@@ -12,8 +12,7 @@ A calm, personal calorie & nutrient tracker with a liquid-glass interface, daily
 - **Progress** — 7 / 30 / 90-day views with averages, calorie and macro bar charts, and a weight trend chart.
 - **Cronometer import** — upload `servings.csv`, `exercises.csv`, `biometrics.csv` and/or `dailysummary.csv`; flexible header matching, preview before anything is saved, duplicate skipping, and optional replace mode.
 - **Export** — one click ZIP containing `servings.csv`, `exercises.csv`, `biometrics.csv`, `dailysummary.csv` and `foods.csv`.
-- **Background videos** — upload nature clips (MP4 / WebM / MOV), one plays muted and looped per day, with a dim slider; graceful gradient fallback when none are uploaded.
-- **Design** — frosted translucent panels, soft blur, rounded corners, big date title (e.g. "Wednesday, December 9"), daily bilingual quote, Fraunces + Inter typography.
+- **Design** — static green-slate gradient background, frosted translucent panels, soft blur, rounded corners, big date title (e.g. "Wednesday, December 9"), daily bilingual quote, Fraunces + Inter typography.
 - **PWA** — installable to the home screen on a phone with offline app shell and icons.
 - **Accounts** — first-run setup at `/setup`; a second person joins with an invite code at `/register`; passwords hashed with scrypt, sessions in httpOnly cookies valid for 90 days.
 
@@ -37,7 +36,7 @@ pnpm build
 pnpm start        # http://localhost:5879
 ```
 
-Data is stored in `./data` (`caloriboo.db` and `videos/`) unless `DATA_DIR` is set.
+Data is stored in `./data` (`caloriboo.db`) unless `DATA_DIR` is set.
 
 ## Deploy on a Raspberry Pi 4 with Docker
 
@@ -58,7 +57,7 @@ Data is stored in `./data` (`caloriboo.db` and `videos/`) unless `DATA_DIR` is s
 
 5. Open `http://<pi-ip>:5879` on your phone or computer.
 
-The container listens on port `5879`, stores its SQLite database and uploaded videos in `./data` (mounted at `/data`), and restarts automatically unless stopped. The entrypoint fixes ownership of `/data` so the app runs as the unprivileged `node` user inside the container.
+The container listens on port `5879`, stores its SQLite database in `./data` (mounted at `/data`), and restarts automatically unless stopped. The entrypoint fixes ownership of `/data` so the app runs as the unprivileged `node` user inside the container.
 
 To update later:
 
@@ -72,7 +71,7 @@ docker compose up -d --build
 | Variable          | Default     | Purpose                                                                 |
 | ----------------- | ----------- | ----------------------------------------------------------------------- |
 | `APP_INVITE_CODE` | `caloriboo` | Code required at `/register` for additional accounts. Change it!        |
-| `DATA_DIR`        | `./data`    | Directory for `caloriboo.db` and `videos/` (`/data` in Docker).         |
+| `DATA_DIR`        | `./data`    | Directory for `caloriboo.db` (`/data` in Docker).                       |
 | `PORT`            | `5879`      | HTTP port (the Docker image defaults to 5879 and exposes it).           |
 | `GEMINI_API_KEY`  | empty       | Reserved for the upcoming AI label / recipe features. Server-side only. |
 
@@ -80,7 +79,7 @@ docker compose up -d --build
 
 1. Visit `http://<pi-ip>:5879/` — you'll be sent to `/setup` to create the owner account (username, password, display name).
 2. In **Settings → Account** you can copy the invite link/code for the second person. They open `/register` and enter the code.
-3. Every diary, food, favorite, target, video and setting is scoped to the logged-in user.
+3. Every diary, food, favorite, target and setting is scoped to the logged-in user.
 
 ## Using CaloriBOO
 
@@ -95,10 +94,6 @@ docker compose up -d --build
 ### Targets
 
 **Settings → Profile & goals** lets you set sex, age, height, weight, activity level, goal and pace. The preview shows the calculated daily calories, macros and BMI; tick the override box to set calories manually. Fiber target and macro percentages can be adjusted freely.
-
-### Background videos
-
-**Settings → Background videos** lets you upload short nature clips (MP4, WebM or MOV, up to 150 MB each), choose one per day, adjust dimming, or turn the video background off. Without uploads a soft green-blue gradient is shown.
 
 ### Cronometer import
 
@@ -122,15 +117,15 @@ Open the app in Chrome/Safari on your phone and choose **Add to Home Screen** / 
 
 ## Backup
 
-Back up the `data/` folder on the Pi (database plus videos). With Docker that's the `./data` directory next to `docker-compose.yml`. The database uses WAL mode, so stop the container first or copy all three `caloriboo.db*` files together.
+Back up the `data/` folder on the Pi (the SQLite database). With Docker that's the `./data` directory next to `docker-compose.yml`. The database uses WAL mode, so stop the container first or copy all three `caloriboo.db*` files together.
 
 ## Project structure
 
 ```
 app/
   assets/css/main.css      Tailwind v4 theme + liquid-glass styles
-  components/              Diary, sheets, charts, settings sections, nav, video background
-  composables/             auth, i18n, toast, videos
+  components/              Diary, sheets, charts, settings sections, nav
+  composables/             auth, i18n, toast
   data/quotes.ts           Bilingual daily quotes
   i18n/                    en.ts / uk.ts dictionaries
   layouts/                 default + auth
@@ -139,7 +134,7 @@ app/
   utils/                   food/unit formatting helpers, date re-exports
 server/
   api/                     auth, me, settings, foods, entries, diary, exercise,
-                           weight, stats, videos, import/cronometer, export, health
+                           weight, stats, import/cronometer, export, health
   utils/                   db + migrations + seed, auth, csv, cronometer parser, seed foods
 shared/                    nutrient definitions, units/target math, types, date helpers
 public/                    icons, favicon

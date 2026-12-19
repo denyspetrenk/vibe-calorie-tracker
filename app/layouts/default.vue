@@ -3,14 +3,11 @@ import { Leaf } from '@lucide/vue'
 
 const route = useRoute()
 const { t } = useI18n()
-const bgDate = useBackgroundDate()
 
 const routeDate = computed(() => {
   const m = /^\/day\/(\d{4}-\d{2}-\d{2})/.exec(route.path)
   return m && m[1] ? m[1] : null
 })
-
-watch(routeDate, (d) => { bgDate.value = d || todayISO() }, { immediate: true })
 
 const nav = computed(() => [
   { to: `/day/${todayISO()}`, label: t('navDiary'), active: route.path.startsWith('/day') || route.path === '/' },
@@ -21,7 +18,6 @@ const nav = computed(() => [
 
 <template>
   <div class="relative min-h-dvh">
-    <VideoBackground />
     <header class="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 pb-2 pt-[max(0.85rem,env(safe-area-inset-top))] sm:px-6">
       <NuxtLink to="/" class="group flex items-center gap-2.5" :aria-label="t('appName')">
         <span class="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]">

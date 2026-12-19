@@ -27,8 +27,6 @@ export default defineEventHandler(async (event) => {
   }
   if ('fiberTarget' in body) patch.fiberTarget = clamp(Number(body.fiberTarget) || 28, 0, 100)
   if ('units' in body) patch.units = body.units === 'imperial' ? 'imperial' : 'metric'
-  if ('videoEnabled' in body) patch.videoEnabled = Boolean(body.videoEnabled)
-  if ('videoDim' in body) patch.videoDim = clamp(Number(body.videoDim) || 0, 0, 0.9)
   if ('locale' in body) patch.locale = body.locale === 'uk' ? 'uk' : 'en'
 
   let updatedUser = user

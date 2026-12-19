@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { Entry, Exercise, Food, FoodUnits, MealKey, Settings, UnitKey, User, VideoItem, WeightLog } from '~~/shared/types'
+import type { Entry, Exercise, Food, FoodUnits, MealKey, Settings, UnitKey, User, WeightLog } from '~~/shared/types'
 import { normalizeNutrients } from '~~/shared/nutrients'
 import { SEED_FOODS } from './seed-foods'
 
@@ -10,7 +10,6 @@ const DB_KEY = '__caloriboo_db__'
 export function dataDir(): string {
   const dir = resolve(process.env.DATA_DIR || join(process.cwd(), 'data'))
   mkdirSync(dir, { recursive: true })
-  mkdirSync(join(dir, 'videos'), { recursive: true })
   return dir
 }
 
@@ -58,8 +57,6 @@ function migrate(db: DatabaseSync) {
       fat_pct REAL NOT NULL DEFAULT 30,
       fiber_target REAL NOT NULL DEFAULT 28,
       units TEXT NOT NULL DEFAULT 'metric',
-      video_enabled INTEGER NOT NULL DEFAULT 1,
-      video_dim REAL NOT NULL DEFAULT 0.35,
       locale TEXT NOT NULL DEFAULT 'en'
     );
 
@@ -129,23 +126,25 @@ function migrate(db: DatabaseSync) {
       PRIMARY KEY (user_id, food_id)
     );
 
-    CREATE TABLE IF NOT EXISTS videos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      filename TEXT NOT NULL,
-      original_name TEXT,
-      mime TEXT NOT NULL,
-      size INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
-    );
-
     CREATE INDEX IF NOT EXISTS idx_entries_user_date ON entries(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_exercises_user_date ON exercises(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_foods_user ON foods(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id);
-    CREATE INDEX IF NOT EXISTS idx_videos_user ON videos(user_id);
   `)
+
+  dropLegacyVideoSchema(db)
+}
+
+/** Remove the retired background-video table and settings columns from older databases. */
+function dropLegacyVideoSchema(db: DatabaseSync) {
+  db.exec('DROP TABLE IF EXISTS videos')
+  const columns = db.prepare('PRAGMA table_info(settings)').all() as Array<{ name: string }>
+  for (const name of ['video_enabled', 'video_dim']) {
+    if (columns.some((col) => col.name === name)) {
+      db.exec(`ALTER TABLE settings DROP COLUMN ${name}`)
+    }
+  }
 }
 
 function seedFoods(db: DatabaseSync) {
@@ -185,8 +184,6 @@ function parseSettings(row: Record<string, any>): Settings {
     fatPct: Number(row.fat_pct),
     fiberTarget: Number(row.fiber_target),
     units: row.units === 'imperial' ? 'imperial' : 'metric',
-    videoEnabled: Number(row.video_enabled) === 1,
-    videoDim: Number(row.video_dim),
     locale: row.locale === 'uk' ? 'uk' : 'en',
   }
 }
@@ -217,8 +214,6 @@ const SETTINGS_COLUMNS: Record<string, string> = {
   fatPct: 'fat_pct',
   fiberTarget: 'fiber_target',
   units: 'units',
-  videoEnabled: 'video_enabled',
-  videoDim: 'video_dim',
   locale: 'locale',
 }
 
@@ -230,7 +225,6 @@ export function updateSettings(userId: number, patch: Record<string, unknown>): 
   for (const [key, col] of Object.entries(SETTINGS_COLUMNS)) {
     if (!(key in patch) || patch[key] === undefined) continue
     let v = patch[key]
-    if (key === 'videoEnabled') v = v ? 1 : 0
     if (key === 'calorieOverride') {
       const n = Number(v)
       v = v === null || v === '' || !Number.isFinite(n) || n <= 0 ? null : Math.round(n)
@@ -334,15 +328,4 @@ export function mapExerciseRow(row: Record<string, any>): Exercise {
 
 export function mapWeightRow(row: Record<string, any>): WeightLog {
   return { id: Number(row.id), date: String(row.date), weightKg: Number(row.weight_kg) }
-}
-
-export function mapVideoRow(row: Record<string, any>): VideoItem {
-  return {
-    id: Number(row.id),
-    filename: String(row.filename),
-    title: String(row.original_name || row.filename),
-    mime: String(row.mime),
-    size: Number(row.size),
-    createdAt: String(row.created_at),
-  }
 }

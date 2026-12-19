@@ -26,8 +26,6 @@ export interface Settings {
   fatPct: number
   fiberTarget: number
   units: 'metric' | 'imperial'
-  videoEnabled: boolean
-  videoDim: number
   locale: 'en' | 'uk'
 }
 
@@ -93,13 +91,4 @@ export interface WeightLog {
   id: number
   date: string
   weightKg: number
-}
-
-export interface VideoItem {
-  id: number
-  filename: string
-  title: string
-  mime: string
-  size: number
-  createdAt: string
 }

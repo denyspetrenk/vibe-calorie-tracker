@@ -71,8 +71,6 @@ export function useAuth() {
     settings.value = null
     targets.value = null
     inviteCode.value = null
-    useState<unknown[]>('videos').value = []
-    useState<boolean>('videos-loaded').value = false
   }
 
   async function updateSettings(patch: Partial<Settings> & { displayName?: string }) {
