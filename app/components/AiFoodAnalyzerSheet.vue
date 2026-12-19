@@ -151,7 +151,7 @@ const nutrientRows = computed(() => nutrientFields.map((field) => ({
           : field.key === 'fiber' ? t('fiber')
             : field.key === 'sugar' ? t('sugar')
               : t('sodium'),
-  unit: field.key === 'calories' ? t('kcal') : field.key === 'sodium' ? 'mg' : t('gramsShort'),
+  unit: field.key === 'calories' ? t('kcal') : field.key === 'sodium' ? t('mg') : t('gramsShort'),
 })))
 
 const hasInput = computed(() => Boolean(image.value) || description.value.trim().length > 0)
@@ -800,7 +800,7 @@ async function saveToDiary() {
               {{ t('carbsShort') }} {{ formatNumber(item.carbs, 1) }} g ·
               {{ t('fatShort') }} {{ formatNumber(item.fat, 1) }} g ·
               {{ t('sugar') }} {{ formatNumber(item.sugar, 1) }} g ·
-              {{ t('sodium') }} {{ formatNumber(item.sodium) }} mg
+              {{ t('sodium') }} {{ formatNumber(item.sodium) }} {{ t('mg') }}
             </p>
           </div>
         </div>

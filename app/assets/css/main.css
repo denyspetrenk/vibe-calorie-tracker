@@ -322,3 +322,12 @@ input[type="range"] {
   accent-color: var(--accent);
 }
 
+/* iOS Safari zooms the page when a focused field is smaller than 16px. */
+@media (max-width: 1023px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+

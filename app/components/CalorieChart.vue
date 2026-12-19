@@ -66,7 +66,7 @@ function barTitle(d: { date: string; calories: number; burned: number }) {
             <!-- burned sits on top -->
             <div
               v-if="d.burned > 0"
-              class="absolute inset-x-0 top-0 bg-[rgba(255,159,138,0.75)]"
+              class="absolute inset-x-0 top-0 bg-[rgba(143,227,196,0.75)]"
               :style="{ height: `${(d.burned / Math.max(d.calories + d.burned, 1)) * 100}%` }"
             />
             <div
@@ -75,7 +75,7 @@ function barTitle(d: { date: string; calories: number; burned: number }) {
                 top: `${d.burned > 0 ? (d.burned / Math.max(d.calories + d.burned, 1)) * 100 : 0}%`,
                 background: d.logged
                   ? (d.calories > target && target > 0
-                    ? 'linear-gradient(180deg, rgba(255,159,138,0.9), rgba(255,159,138,0.35))'
+                    ? 'linear-gradient(180deg, rgba(169,201,160,0.9), rgba(169,201,160,0.35))'
                     : 'linear-gradient(180deg, rgba(201,247,126,0.95), rgba(201,247,126,0.3))')
                   : 'rgba(255,255,255,0.12)',
               }"
@@ -96,7 +96,7 @@ function barTitle(d: { date: string; calories: number; burned: number }) {
 
     <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-white/50">
       <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[var(--accent)]" />{{ t('eaten') }}</span>
-      <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#ff9f8a]" />{{ t('burned') }}</span>
+      <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#8fe3c4]" />{{ t('burned') }}</span>
       <span class="flex items-center gap-1.5"><i class="h-px w-4 border-t border-dashed border-[var(--accent)]" />{{ t('calorieTarget') }}</span>
     </div>
   </div>

@@ -79,10 +79,10 @@ const avgTiles = computed(() => {
   return [
     { key: 'calories', label: t('avgCalories'), value: formatNumber(a.calories), unit: t('kcal'), color: '#c9f77e' },
     { key: 'protein', label: t('avgProtein'), value: formatNumber(a.protein), unit: t('gramsShort'), color: '#c9f77e' },
-    { key: 'carbs', label: t('avgCarbs'), value: formatNumber(a.carbs), unit: t('gramsShort'), color: '#9fd8ff' },
-    { key: 'fat', label: t('avgFat'), value: formatNumber(a.fat), unit: t('gramsShort'), color: '#ff9f8a' },
-    { key: 'fiber', label: t('avgFiber'), value: formatNumber(a.fiber), unit: t('gramsShort'), color: '#8fe3c4' },
-    { key: 'burned', label: t('avgBurned'), value: formatNumber(a.burned), unit: t('kcal'), color: '#ff9f8a' },
+    { key: 'carbs', label: t('avgCarbs'), value: formatNumber(a.carbs), unit: t('gramsShort'), color: '#8fe3c4' },
+    { key: 'fat', label: t('avgFat'), value: formatNumber(a.fat), unit: t('gramsShort'), color: '#a9c9a0' },
+    { key: 'fiber', label: t('avgFiber'), value: formatNumber(a.fiber), unit: t('gramsShort'), color: '#b8d4c2' },
+    { key: 'burned', label: t('avgBurned'), value: formatNumber(a.burned), unit: t('kcal'), color: '#8fe3c4' },
   ]
 })
 
@@ -173,7 +173,7 @@ useHead({ title: computed(() => `${t('statsTitle')} · CaloriBOO`) })
         <div class="grid gap-4 lg:grid-cols-2">
           <section class="glass p-5 sm:p-6">
             <div class="mb-4 flex items-start gap-2.5">
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(159,216,255,0.14)] text-[#9fd8ff]">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(143,227,196,0.14)] text-[#8fe3c4]">
                 <UtensilsCrossed class="size-[18px]" />
               </span>
               <div>

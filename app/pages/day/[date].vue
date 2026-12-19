@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Sparkles, AlertCircle, RotateCw } from '@lucide/vue'
+import { Sparkles, AlertCircle, RotateCw, Plus } from '@lucide/vue'
 import type { Entry, Exercise, MealKey, Settings, Targets, WeightLog } from '~~/shared/types'
 import { MEALS } from '~~/shared/types'
 import { scaleNutrients, sumNutrients, KEY_NUTRIENT_LIMITS, nutrientLimitProgress } from '~~/shared/nutrients'
@@ -48,6 +48,7 @@ const aiMeal = ref<MealKey>('breakfast')
 const selectedEntry = ref<Entry | null>(null)
 const detailOpen = ref(false)
 const exerciseOpen = ref(false)
+const highlightNutrient = ref<'sugar' | 'sodium' | null>(null)
 
 function mealForNow(): MealKey {
   const h = new Date().getHours()
@@ -124,7 +125,7 @@ const heroDate = computed(() => formatLongDate(date.value, locale.value))
 const isToday = computed(() => date.value === todayISO())
 
 const limitAlerts = computed(() => {
-  const alerts: Array<{ key: string; status: 'warning' | 'exceeded'; message: string }> = []
+  const alerts: Array<{ key: 'sugar' | 'sodium'; status: 'warning' | 'exceeded'; message: string }> = []
   for (const key of ['sugar', 'sodium'] as const) {
     const { pct, status } = nutrientLimitProgress(totals.value[key] || 0, KEY_NUTRIENT_LIMITS[key])
     if (status === 'normal') continue
@@ -148,10 +149,24 @@ function openAdd(meal: MealKey) {
   addOpen.value = true
 }
 
+function openAi(meal: MealKey) {
+  aiMeal.value = meal
+  aiOpen.value = true
+}
+
 function openAiFromAdd() {
   aiMeal.value = addMeal.value
   addOpen.value = false
   aiOpen.value = true
+}
+
+function focusNutrient(key: 'sugar' | 'sodium') {
+  highlightNutrient.value = highlightNutrient.value === key ? null : key
+  if (highlightNutrient.value && import.meta.client) {
+    nextTick(() => {
+      document.querySelector('[data-diary]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
 }
 
 function openEntry(entry: Entry) {
@@ -204,7 +219,7 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
 </script>
 
 <template>
-  <div>
+  <div class="min-w-0">
     <!-- Hero -->
     <section class="mb-6 mt-2 text-center sm:mb-8 sm:mt-4">
       <h1 class="hero-date font-serif text-[clamp(2rem,7vw,3.4rem)] font-medium leading-[1.05] tracking-[0.015em] text-white">
@@ -223,11 +238,11 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
     </section>
 
     <!-- Loading -->
-    <div v-if="loading" class="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
-      <div class="space-y-4">
+    <div v-if="loading" class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
+      <div class="min-w-0 space-y-4">
         <div v-for="i in 4" :key="i" class="glass h-32 animate-pulse !rounded-3xl opacity-60" />
       </div>
-      <div class="space-y-4">
+      <div class="min-w-0 space-y-4">
         <div class="glass h-80 animate-pulse !rounded-3xl opacity-60" />
         <div class="glass h-64 animate-pulse !rounded-3xl opacity-60" />
       </div>
@@ -245,31 +260,39 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
     </div>
 
     <!-- Content -->
-    <div v-else-if="data && settings && targets">
-      <div v-if="limitAlerts.length" class="mb-4 space-y-2">
-        <div
+    <div v-else-if="data && settings && targets" class="min-w-0">
+      <!-- Mobile-only single limit banner; tapping highlights the culprits. -->
+      <div v-if="limitAlerts.length" class="mb-4 space-y-2 lg:hidden">
+        <button
           v-for="alert in limitAlerts"
           :key="alert.key"
+          type="button"
           role="alert"
-          class="flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-medium"
+          class="flex w-full items-start gap-2 rounded-2xl border px-4 py-2.5 text-left text-sm font-medium"
           :class="alert.status === 'exceeded'
             ? 'border-[rgba(255,159,138,0.5)] bg-[rgba(255,159,138,0.14)] text-[#ffc4b8]'
             : 'border-[rgba(255,211,138,0.45)] bg-[rgba(255,211,138,0.12)] text-[#ffd38a]'"
+          @click="focusNutrient(alert.key)"
         >
-          <AlertCircle class="size-4 shrink-0" />
-          <span>{{ alert.message }}</span>
-        </div>
+          <AlertCircle class="mt-0.5 size-4 shrink-0" />
+          <span class="min-w-0">
+            {{ alert.message }}
+            <span v-if="alert.key === 'sugar'" class="mt-1 block text-[11px] font-normal opacity-70">{{ t('sugarNaturalNote') }}</span>
+          </span>
+        </button>
       </div>
 
-      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
+      <div class="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
         <!-- Left: diary -->
-        <div class="space-y-4 fade-up">
+        <div data-diary class="order-2 min-w-0 space-y-4 fade-up lg:order-none">
           <DiarySection
             v-for="m in MEALS"
             :key="m"
             :meal="m"
             :entries="entriesByMeal[m]"
+            :highlight="highlightNutrient"
             @add="openAdd(m)"
+            @ai="openAi(m)"
             @copy-yesterday="copyYesterdayMeal(m)"
             @select="openEntry"
           />
@@ -281,28 +304,52 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
           />
         </div>
 
-        <!-- Right: summary + nutrients + weight -->
-        <aside class="space-y-4 lg:sticky lg:top-5 fade-up">
+        <!-- Right column. On phones it dissolves into the main grid so the
+             balance card can sit directly under the date switcher. -->
+        <aside class="contents min-w-0 lg:sticky lg:top-20 lg:order-none lg:block lg:space-y-4 fade-up">
           <SummaryCard
+            class="order-1 lg:order-none"
             :totals="totals"
             :targets="targets"
             :burned="burned"
             :using-imported="usingImported"
             :is-today="isToday"
+            :has-entries="entries.length > 0"
             @add="openAdd(mealForNow())"
+            @ai="openAi(mealForNow())"
             @copy-yesterday="copyYesterdayMeal()"
           />
 
+          <NutrientPanel
+            id="key-nutrients"
+            class="order-3 lg:order-none"
+            :totals="totals"
+            :fiber-target="targets.fiber"
+            :highlight="highlightNutrient"
+            @highlight="focusNutrient"
+          />
+
           <WeightCard
+            class="order-4 lg:order-none"
             :date="date"
             :weight="data.weight"
             :latest="data.latestWeight"
             :units="settings.units"
             @saved="onWeightSaved"
           />
-
-          <NutrientPanel :totals="totals" :fiber-target="targets.fiber" />
         </aside>
+      </div>
+
+      <!-- Floating mobile quick-add pill, docked above the bottom nav. -->
+      <div class="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex justify-end px-4 lg:hidden">
+        <div class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/12 bg-[var(--slate-surface)] p-1 shadow-lg">
+          <button type="button" class="chip chip-on" @click="openAi(mealForNow())">
+            <Sparkles class="size-3.5" />{{ t('aiBadge') }}
+          </button>
+          <button type="button" class="chip" @click="openAdd(mealForNow())">
+            <Plus class="size-3.5" />{{ t('add') }}
+          </button>
+        </div>
       </div>
     </div>
 

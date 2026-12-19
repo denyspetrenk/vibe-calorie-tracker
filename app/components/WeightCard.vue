@@ -35,7 +35,13 @@ const shown = computed(() => {
   const w = props.weight || props.latest
   if (!w) return null
   const v = kgToDisplay(w.weightKg, props.units)
-  return { value: v.toFixed(1), unit: unitShort.value, isToday: !!props.weight }
+  return { value: formatNumber(v, 1), unit: unitShort.value, isToday: !!props.weight }
+})
+
+const valid = computed(() => {
+  if (!input.value.trim()) return false
+  const raw = Number(input.value)
+  return Number.isFinite(raw) && raw > 0
 })
 
 async function save() {
@@ -61,7 +67,7 @@ async function save() {
 <template>
   <section class="glass p-5 sm:p-6">
     <div class="flex items-center gap-2.5">
-      <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,159,138,0.14)] text-[#ff9f8a]">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(169,201,160,0.16)] text-[#a9c9a0]">
         <Scale class="size-[18px]" />
       </span>
       <div class="min-w-0 flex-1">
@@ -92,7 +98,12 @@ async function save() {
         >
         <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-white/40">{{ unitShort }}</span>
       </div>
-      <button type="submit" class="btn btn-primary" :disabled="busy || !input">
+      <button
+        type="submit"
+        class="btn"
+        :class="valid ? 'btn-primary' : '!border-white/10 !bg-white/[0.04] !text-white/35'"
+        :disabled="busy || !valid"
+      >
         {{ busy ? '…' : t('saveWeight') }}
       </button>
     </form>

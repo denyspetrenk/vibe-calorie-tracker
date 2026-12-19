@@ -570,22 +570,22 @@ async function onCustomDeleted() {
           <div class="grid grid-cols-3 gap-3 text-right">
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-wider text-white/40">{{ t('proteinShort') }}</p>
-              <p class="num mt-0.5 text-sm font-semibold">{{ formatNumber(preview.protein || 0, 1) }}<span class="text-[10px] font-normal text-white/40">{{ t('gramsShort') }}</span></p>
+              <p class="num mt-0.5 text-sm font-semibold">{{ formatNumber(preview.protein || 0, 1) }} <span class="text-[10px] font-normal text-white/40">{{ t('gramsShort') }}</span></p>
             </div>
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-wider text-white/40">{{ t('carbsShort') }}</p>
-              <p class="num mt-0.5 text-sm font-semibold">{{ formatNumber(preview.carbs || 0, 1) }}<span class="text-[10px] font-normal text-white/40">{{ t('gramsShort') }}</span></p>
+              <p class="num mt-0.5 text-sm font-semibold">{{ formatNumber(preview.carbs || 0, 1) }} <span class="text-[10px] font-normal text-white/40">{{ t('gramsShort') }}</span></p>
             </div>
             <div>
               <p class="text-[10px] font-semibold uppercase tracking-wider text-white/40">{{ t('fatShort') }}</p>
-              <p class="num mt-0.5 text-sm font-semibold">{{ formatNumber(preview.fat || 0, 1) }}<span class="text-[10px] font-normal text-white/40">{{ t('gramsShort') }}</span></p>
+              <p class="num mt-0.5 text-sm font-semibold">{{ formatNumber(preview.fat || 0, 1) }} <span class="text-[10px] font-normal text-white/40">{{ t('gramsShort') }}</span></p>
             </div>
           </div>
         </div>
         <p class="num mt-3 text-[11px] text-white/40">
           {{ t('fiber') }} {{ formatNumber(preview.fiber || 0, 1) }} {{ t('gramsShort') }}
           · {{ t('sugar') }} {{ formatNumber(preview.sugar || 0, 1) }} {{ t('gramsShort') }}
-          · {{ t('sodium') }} {{ formatNumber(preview.sodium || 0) }} mg
+          · {{ t('sodium') }} {{ formatNumber(preview.sodium || 0) }} {{ t('mg') }}
         </p>
       </div>
 

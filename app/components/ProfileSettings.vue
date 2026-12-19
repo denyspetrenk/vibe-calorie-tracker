@@ -335,8 +335,8 @@ const weightUnit = computed(() => (units.value === 'imperial' ? t('lb') : t('kg'
         <!-- Macro bar -->
         <div class="mt-3 flex h-2 overflow-hidden rounded-full bg-white/[0.06]">
           <div class="h-full bg-[#c9f77e] transition-all duration-300" :style="{ width: `${clamp(Number(proteinPct) || 0, 0, 100)}%` }" />
-          <div class="h-full bg-[#9fd8ff] transition-all duration-300" :style="{ width: `${clamp(Number(carbsPct) || 0, 0, 100)}%` }" />
-          <div class="h-full bg-[#ff9f8a] transition-all duration-300" :style="{ width: `${clamp(Number(fatPct) || 0, 0, 100)}%` }" />
+          <div class="h-full bg-[#8fe3c4] transition-all duration-300" :style="{ width: `${clamp(Number(carbsPct) || 0, 0, 100)}%` }" />
+          <div class="h-full bg-[#a9c9a0] transition-all duration-300" :style="{ width: `${clamp(Number(fatPct) || 0, 0, 100)}%` }" />
         </div>
       </div>
 

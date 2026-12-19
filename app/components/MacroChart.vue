@@ -50,8 +50,8 @@ function title(d: { date: string; protein: number; carbs: number; fat: number })
             :style="{ height: `${Math.max(d.logged ? 3 : 0, (segs(d).total / maxTotal) * 100)}%` }"
           >
             <div v-if="d.logged" class="w-full bg-[#c9f77e]" :style="{ height: segs(d).protein }" />
-            <div v-if="d.logged" class="w-full bg-[#9fd8ff]" :style="{ height: segs(d).carbs }" />
-            <div v-if="d.logged" class="w-full bg-[#ff9f8a]" :style="{ height: segs(d).fat }" />
+            <div v-if="d.logged" class="w-full bg-[#8fe3c4]" :style="{ height: segs(d).carbs }" />
+            <div v-if="d.logged" class="w-full bg-[#a9c9a0]" :style="{ height: segs(d).fat }" />
           </div>
         </div>
       </div>
@@ -65,8 +65,8 @@ function title(d: { date: string; protein: number; carbs: number; fat: number })
     </div>
     <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-white/50">
       <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#c9f77e]" />{{ t('protein') }}</span>
-      <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#9fd8ff]" />{{ t('carbs') }}</span>
-      <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#ff9f8a]" />{{ t('fat') }}</span>
+      <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#8fe3c4]" />{{ t('carbs') }}</span>
+      <span class="flex items-center gap-1.5"><i class="size-2 rounded-full bg-[#a9c9a0]" />{{ t('fat') }}</span>
     </div>
   </div>
 </template>

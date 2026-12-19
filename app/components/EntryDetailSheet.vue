@@ -62,9 +62,9 @@ watch(unit, (newUnit, oldUnit) => {
 
 const macroTiles = computed(() => [
   { label: t('protein'), value: nutrients.value.protein || 0, color: '#c9f77e' },
-  { label: t('carbs'), value: nutrients.value.carbs || 0, color: '#9fd8ff' },
-  { label: t('fat'), value: nutrients.value.fat || 0, color: '#ff9f8a' },
-  { label: t('fiber'), value: nutrients.value.fiber || 0, color: '#8fe3c4' },
+  { label: t('carbs'), value: nutrients.value.carbs || 0, color: '#8fe3c4' },
+  { label: t('fat'), value: nutrients.value.fat || 0, color: '#a9c9a0' },
+  { label: t('fiber'), value: nutrients.value.fiber || 0, color: '#b8d4c2' },
 ])
 
 const others = computed(() => ['sugar', 'saturatedFat', 'cholesterol', 'choline'].map((k) => NUTRIENT_MAP[k]).filter(Boolean) as NutrientDef[])
