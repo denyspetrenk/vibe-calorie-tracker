@@ -15,10 +15,40 @@ A calm, personal calorie & nutrient tracker with a liquid-glass interface and fu
 - **Design** — static green-slate gradient background, frosted translucent panels, soft blur, rounded corners, big date title (e.g. "Wednesday, December 9"), daily bilingual quote, Fraunces + Inter typography.
 - **PWA** — installable to the home screen on a phone with offline app shell and icons.
 - **Accounts** — first-run setup at `/setup`; a second person joins with an invite code at `/register`; passwords hashed with scrypt, sessions in httpOnly cookies valid for 90 days.
+- **AI Food Analyzer** — describe a meal, upload/take a photo, or combine both with brand/restaurant tags (e.g. “2 пончики з шоколадом з Lviv круасан” + Lviv Croissants). Gemini returns a structured, editable estimate with per-item breakdown, assumptions, confidence and a short goal note. Nothing is saved until you confirm.
 
-### AI (next pass)
+### AI Food Analyzer (Google Gemini, free tier)
 
-Photo label scanning and the recipe builder are stubbed in the "Add food" sheet as "Coming soon". The server-side `GEMINI_API_KEY` environment variable is wired into Nuxt runtime config and never exposed to the browser, ready for the Gemini integration in the next pass.
+Open **Add food → AI Food Analyzer** (the sparkle card in the add-food sheet) on any diary day up to today. You can provide:
+
+- a photo only,
+- photo + description,
+- photo + tags,
+- photo + description + tags,
+- description only (natural-language multi-item prompts), or
+- description + tags.
+
+Photos are resized (max 1024 px on the longest side), converted to JPEG at ~0.8 quality and stripped of EXIF metadata in the browser before upload. They are processed in memory on the server for the Gemini call and are never written to disk or SQLite. The results come back as structured JSON, are validated server-side, and land in a review screen where you can edit names, weights, calories and macros, scale portions (0.5× / 1× / 1.5× / 2×), expand item breakdowns, and optionally “Also save to My Foods” before saving to the diary.
+
+#### Google AI Studio free-tier setup
+
+1. Sign in at <https://aistudio.google.com> and create an API key at <https://aistudio.google.com/apikey>.
+2. Put it in your `.env` file (never commit `.env`; it is git-ignored):
+
+   ```dotenv
+   GEMINI_API_KEY=your_key_here
+   GEMINI_MODEL=gemini-3.8-flash
+   GEMINI_FALLBACK_MODEL=gemini-3.6-flash
+   GEMINI_MAX_DAILY_REQUESTS=25
+   ```
+
+3. Restart the app (`pnpm dev`) or rebuild the container (`docker compose up -d --build`).
+
+`GEMINI_MODEL` defaults to **`gemini-3.8-flash`** — a currently supported stable Flash model with vision and structured JSON output on the Google AI Studio free tier. `GEMINI_FALLBACK_MODEL` defaults to **`gemini-3.6-flash`** and is tried automatically if the primary returns HTTP 429 (rate limited), 503 (overloaded) or times out (504); transient errors are retried briefly before surfacing a typed error. You can change either model name without code changes.
+
+The key is read only on the server from Nuxt private runtime config and is never sent to the browser bundle, network responses or logs. AI requests are capped per user per day in SQLite by `GEMINI_MAX_DAILY_REQUESTS` (default `25`, set `0` for unlimited). Only the signed-in user can call `/api/ai/analyze` or `/api/ai/usage`; requests for future dates are rejected and all data fetching is scoped to the authenticated account.
+
+The analyzer sends Gemini only the context needed for nutrition estimation: sex, age, height, weight, activity level, goal, daily calorie/macro/fiber targets, unit system, UI locale, meal slot, selected date, that user’s consumed and remaining totals for the date, tags, description and the compressed image. It never sends usernames, emails, password hashes, session tokens or internal IDs. Error responses are typed and localized in English and Ukrainian (missing/invalid key, 429 quota, 503 overload, timeout, blocked content, invalid input, malformed response).
 
 ## Quick start (local)
 
@@ -68,12 +98,15 @@ docker compose up -d --build
 
 ### Environment variables
 
-| Variable          | Default     | Purpose                                                                 |
-| ----------------- | ----------- | ----------------------------------------------------------------------- |
-| `APP_INVITE_CODE` | `caloriboo` | Code required at `/register` for additional accounts. Change it!        |
-| `DATA_DIR`        | `./data`    | Directory for `caloriboo.db` (`/data` in Docker).                       |
-| `PORT`            | `5879`      | HTTP port (the Docker image defaults to 5879 and exposes it).           |
-| `GEMINI_API_KEY`  | empty       | Reserved for the upcoming AI label / recipe features. Server-side only. |
+| Variable                    | Default            | Purpose                                                                 |
+| --------------------------- | ------------------ | ----------------------------------------------------------------------- |
+| `APP_INVITE_CODE`           | `caloriboo`        | Code required at `/register` for additional accounts. Change it!        |
+| `DATA_DIR`                  | `./data`           | Directory for `caloriboo.db` (`/data` in Docker).                       |
+| `PORT`                      | `5879`             | HTTP port (the Docker image defaults to 5879 and exposes it).           |
+| `GEMINI_API_KEY`            | empty              | Google AI Studio API key for the AI Food Analyzer. Server-side only.    |
+| `GEMINI_MODEL`              | `gemini-3.8-flash` | Primary Gemini Flash model (vision + structured output).                |
+| `GEMINI_FALLBACK_MODEL`     | `gemini-3.6-flash` | Secondary Flash model tried on HTTP 429/503/504. Empty disables it.   |
+| `GEMINI_MAX_DAILY_REQUESTS` | `25`               | Per-user daily AI request guard stored in SQLite (`0` = unlimited).     |
 
 ### First run and accounts
 
@@ -86,7 +119,7 @@ docker compose up -d --build
 ### Diary
 
 - Use the arrows or date pill to move between days; "Today" jumps back.
-- Tap **+** on a meal section (or **Add food** in the summary) to search or browse foods. Pick a unit (g, serving, piece, cup, tbsp), type any amount, and add it. "Recent", "Favorites" and "My foods" tabs keep your staples close. The AI tab is a placeholder for the next pass.
+- Tap **+** on a meal section (or **Add food** in the summary) to search or browse foods. Pick a unit (g, serving, piece, cup, tbsp), type any amount, and add it. "Recent", "Favorites" and "My foods" tabs keep your staples close. Tap **AI Food Analyzer** to estimate a meal from a photo, a description, or both; review and edit the structured result before saving.
 - Tap an entry to edit quantity/unit/meal, see every tracked nutrient, duplicate or copy it to another day, or delete it.
 - **Yesterday** on a section copies yesterday's entries for that meal; **Copy yesterday** in the summary copies the whole day.
 - **Weight** and **Exercise** cards let you log weight (used for trend and BMI) and workouts with calories burned.
@@ -135,7 +168,9 @@ app/
 server/
   api/                     auth, me, settings, foods, entries, diary, exercise,
                            weight, stats, import/cronometer, export, health
-  utils/                   db + migrations + seed, auth, csv, cronometer parser, seed foods
+  api/ai/                  analyze.post.ts (protected Gemini analysis), usage.get.ts
+  utils/                   db + migrations + seed, auth, csv, cronometer parser,
+                           seed foods, gemini.ts (prompt, schema, sanitisation, fallback)
 shared/                    nutrient definitions, units/target math, types, date helpers
 public/                    icons, favicon
 scripts/generate-icons.mjs Regenerates PNG icons from SVG

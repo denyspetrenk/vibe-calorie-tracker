@@ -92,3 +92,48 @@ export interface WeightLog {
   date: string
   weightKg: number
 }
+
+/* ------------------------------ AI analysis ------------------------------ */
+
+export type AiConfidence = 'low' | 'medium' | 'high'
+
+export interface AiNutrients {
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  fiber: number
+  sugar: number
+  sodium: number
+}
+
+export interface AiFoodItem extends AiNutrients {
+  name: string
+  quantity: number
+  unit: string
+  amountG: number
+}
+
+export interface AiAnalysis {
+  name: string
+  totalAmountG: number
+  totals: AiNutrients
+  items: AiFoodItem[]
+  confidence: AiConfidence
+  assumptions: string[]
+  goalNote: string
+}
+
+export interface AiUsage {
+  used: number
+  /** 0 means unlimited. */
+  limit: number
+  /** null when the limit is unlimited. */
+  remaining: number | null
+}
+
+export interface AiAnalyzeResponse {
+  analysis: AiAnalysis
+  usage: AiUsage
+  model: string
+}

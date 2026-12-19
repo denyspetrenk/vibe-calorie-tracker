@@ -210,6 +210,22 @@ select.field option {
   border-color: rgba(201, 247, 126, 0.45);
   color: var(--accent);
 }
+/* High-contrast solid green pill: always dark text/icons on bright green. */
+.chip-on,
+.chip-on:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.chip-on svg,
+.chip-on:hover svg {
+  color: var(--on-accent);
+}
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .label {
   display: block;

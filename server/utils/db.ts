@@ -126,6 +126,14 @@ function migrate(db: DatabaseSync) {
       PRIMARY KEY (user_id, food_id)
     );
 
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, date)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_entries_user_date ON entries(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_exercises_user_date ON exercises(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_foods_user ON foods(user_id);
@@ -328,4 +336,22 @@ export function mapExerciseRow(row: Record<string, any>): Exercise {
 
 export function mapWeightRow(row: Record<string, any>): WeightLog {
   return { id: Number(row.id), date: String(row.date), weightKg: Number(row.weight_kg) }
+}
+
+/* ------------------------------ AI usage ------------------------------ */
+
+export function getAiUsageCount(userId: number, date: string): number {
+  const row = useDb().prepare(
+    'SELECT count FROM ai_usage WHERE user_id = ? AND date = ?',
+  ).get(userId, date) as { count: number } | undefined
+  return Math.max(0, Number(row?.count || 0))
+}
+
+export function incrementAiUsage(userId: number, date: string): number {
+  useDb().prepare(
+    `INSERT INTO ai_usage (user_id, date, count, updated_at)
+     VALUES (?, ?, 1, ?)
+     ON CONFLICT(user_id, date) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`,
+  ).run(userId, date, new Date().toISOString())
+  return getAiUsageCount(userId, date)
 }

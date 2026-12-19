@@ -33,15 +33,28 @@ export default defineEventHandler(async (event) => {
   if (body.quick) {
     const q = body.quick || {}
     name = String(q.name || '').trim() || 'Quick add'
-    const nutrients: Record<string, number> = {}
+    const totalsForMeal: Record<string, number> = {}
     for (const key of ['calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodium']) {
       const v = Number(q[key])
-      if (Number.isFinite(v) && v > 0) nutrients[key] = v
+      if (Number.isFinite(v) && v > 0) totalsForMeal[key] = v
     }
-    per100 = nutrients
-    amountG = 100
-    quantity = 100
-    unit = 'g'
+    const quickAmount = Number(q.amountG)
+    if (Number.isFinite(quickAmount) && quickAmount > 0) {
+      if (quickAmount > 20000) throw createError({ statusCode: 400, statusMessage: 'Invalid amount' })
+      amountG = quickAmount
+      quantity = quickAmount
+      unit = 'g'
+      const factorTo100 = 100 / amountG
+      per100 = {}
+      for (const [key, value] of Object.entries(totalsForMeal)) {
+        per100[key] = Math.round(value * factorTo100 * 1000) / 1000
+      }
+    } else {
+      per100 = totalsForMeal
+      amountG = 100
+      quantity = 100
+      unit = 'g'
+    }
     source = 'quick'
   } else {
     if (!body.foodId) throw createError({ statusCode: 400, statusMessage: 'Food is required' })

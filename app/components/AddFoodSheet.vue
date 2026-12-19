@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  Search, X, Star, Pencil, Plus, Zap, Sparkles, ArrowLeft, Camera, ChefHat, MessageSquareText, LoaderCircle,
+  Search, X, Star, Pencil, Plus, Zap, Sparkles, ArrowLeft, LoaderCircle,
 } from '@lucide/vue'
 import type { Food, MealKey, UnitKey } from '~~/shared/types'
 import { MEALS } from '~~/shared/types'
@@ -8,12 +8,12 @@ import { availableUnits, gramsPerUnit } from '~~/shared/units'
 import { scaleNutrients } from '~~/shared/nutrients'
 
 const props = defineProps<{ open: boolean; date: string; meal: MealKey }>()
-const emit = defineEmits<{ close: []; saved: [meal: MealKey] }>()
+const emit = defineEmits<{ close: []; saved: [meal: MealKey]; ai: [] }>()
 
 const { t, locale, formatNumber, formatDate, mealLabel } = useI18n()
 const toast = useToast()
 
-type Step = 'browse' | 'amount' | 'custom' | 'quick' | 'ai'
+type Step = 'browse' | 'amount' | 'custom' | 'quick'
 type Tab = 'recent' | 'favorites' | 'all' | 'custom'
 
 const step = ref<Step>('browse')
@@ -95,7 +95,6 @@ const headerTitle = computed(() => {
   if (step.value === 'amount') return t('amountTitle')
   if (step.value === 'custom') return editingFood.value ? t('editCustomFood') : t('newCustomFood')
   if (step.value === 'quick') return t('quickAddTitle')
-  if (step.value === 'ai') return t('aiSoon')
   return t('addFood')
 })
 
@@ -503,16 +502,16 @@ async function onCustomDeleted() {
         </div>
       </div>
 
-      <!-- AI teaser -->
-      <button type="button" class="glass-soft flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.07]" @click="step = 'ai'">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(201,247,126,0.14)] text-[var(--accent)]">
+      <!-- AI analyzer trigger -->
+      <button type="button" class="glass-soft flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.07]" @click="emit('ai')">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--on-accent)]">
           <Sparkles class="size-4" />
         </span>
         <span class="min-w-0 flex-1">
-          <span class="block text-sm font-medium">{{ t('aiTitle') }}</span>
-          <span class="block truncate text-xs text-white/45">{{ t('aiPhoto') }} · {{ t('aiRecipe') }}</span>
+          <span class="block text-sm font-semibold">{{ t('aiAnalyzerTitle') }}</span>
+          <span class="block truncate text-xs text-white/45">{{ t('aiAnalyzerSubtitle') }}</span>
         </span>
-        <span class="chip !px-2.5 !py-1 !text-[10px]">{{ t('comingSoon') }}</span>
+        <span class="chip chip-on !px-2.5 !py-1 !text-[10px]">{{ t('aiBadge') }}</span>
       </button>
     </div>
 
@@ -677,29 +676,5 @@ async function onCustomDeleted() {
       </button>
     </div>
 
-    <!-- AI PLACEHOLDER -->
-    <div v-else-if="step === 'ai'" class="space-y-4">
-      <button type="button" class="chip" @click="back"><ArrowLeft class="size-3.5" />{{ t('back') }}</button>
-      <div class="rounded-3xl border border-[rgba(201,247,126,0.25)] bg-[radial-gradient(120%_100%_at_20%_0%,rgba(201,247,126,0.14),transparent_60%)] p-5 text-center">
-        <span class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[rgba(201,247,126,0.16)] text-[var(--accent)]">
-          <Sparkles class="size-6" />
-        </span>
-        <h3 class="mt-3 font-serif text-[24px] leading-tight">{{ t('aiTitle') }}</h3>
-        <p class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-white/55">{{ t('aiBody') }}</p>
-      </div>
-      <div class="grid gap-2 sm:grid-cols-3">
-        <div v-for="item in [
-          { icon: Camera, label: t('aiPhoto') },
-          { icon: ChefHat, label: t('aiRecipe') },
-          { icon: MessageSquareText, label: t('aiSearch') },
-        ]" :key="item.label" class="glass-soft flex items-center gap-3 px-3.5 py-3 opacity-80 sm:flex-col sm:text-center">
-          <component :is="item.icon" class="size-5 shrink-0 text-white/60" />
-          <div>
-            <p class="text-sm font-medium">{{ item.label }}</p>
-            <p class="text-[10px] uppercase tracking-[0.12em] text-white/35">{{ t('comingSoon') }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
   </Sheet>
 </template>

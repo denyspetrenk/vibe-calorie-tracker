@@ -10,6 +10,9 @@ services:
       DATA_DIR: /data
       APP_INVITE_CODE: ${APP_INVITE_CODE:-caloriboo}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-3.6-flash}
+      GEMINI_MAX_DAILY_REQUESTS: ${GEMINI_MAX_DAILY_REQUESTS:-25}
     volumes:
       - ./data:/data
     healthcheck:

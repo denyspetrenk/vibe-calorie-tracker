@@ -74,7 +74,13 @@ export default defineNuxtConfig({
   runtimeConfig: {
     dataDir: process.env.DATA_DIR || './data',
     inviteCode: process.env.APP_INVITE_CODE || 'caloriboo',
-    geminiApiKey: process.env.GEMINI_API_KEY || '',
+    // Server-only Gemini settings. Private runtimeConfig keys are never sent to the client bundle.
+    // The API key is intentionally not inlined at build time: the server reads
+    // process.env.GEMINI_API_KEY (or NUXT_GEMINI_API_KEY) at runtime.
+    geminiApiKey: '',
+    geminiModel: 'gemini-3.8-flash',
+    geminiFallbackModel: 'gemini-3.6-flash',
+    geminiMaxDailyRequests: 25,
   },
 
   devServer: { port: 5879 },

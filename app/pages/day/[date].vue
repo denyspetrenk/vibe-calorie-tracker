@@ -43,6 +43,8 @@ let requestSeq = 0
 
 const addOpen = ref(false)
 const addMeal = ref<MealKey>('breakfast')
+const aiOpen = ref(false)
+const aiMeal = ref<MealKey>('breakfast')
 const selectedEntry = ref<Entry | null>(null)
 const detailOpen = ref(false)
 const exerciseOpen = ref(false)
@@ -123,6 +125,12 @@ function go(d: string) {
 function openAdd(meal: MealKey) {
   addMeal.value = meal
   addOpen.value = true
+}
+
+function openAiFromAdd() {
+  aiMeal.value = addMeal.value
+  addOpen.value = false
+  aiOpen.value = true
 }
 
 function openEntry(entry: Entry) {
@@ -267,6 +275,15 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
       :meal="addMeal"
       @close="addOpen = false"
       @saved="addOpen = false; onSaved()"
+      @ai="openAiFromAdd"
+    />
+
+    <AiFoodAnalyzerSheet
+      :open="aiOpen"
+      :date="date"
+      :meal="aiMeal"
+      @close="aiOpen = false"
+      @saved="aiOpen = false; onSaved()"
     />
 
     <EntryDetailSheet
