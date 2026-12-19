@@ -3,6 +3,8 @@
 
 ### dotenv ###
 .env
+.env.*
+!.env.example
 
 ### NuxtJS ###
 # Generated dirs
@@ -19,5 +21,10 @@ node_modules
 *.log
 
 # End of https://www.toptal.com/developers/gitignore/api/nuxtjs,dotenv
-# CaloriBOO runtime data
+# CaloriBOO runtime data and local SQLite databases
 /data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3

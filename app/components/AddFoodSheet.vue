@@ -395,6 +395,18 @@ async function onCustomDeleted() {
   <Sheet :open="props.open" :title="headerTitle" :subtitle="headerSubtitle" @close="emit('close')">
     <!-- BROWSE -->
     <div v-if="step === 'browse'" class="space-y-4">
+      <!-- AI analyzer trigger: primary entry option -->
+      <button type="button" class="glass-soft flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.07]" @click="emit('ai')">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--on-accent)]">
+          <Sparkles class="size-4" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold">{{ t('aiAnalyzerTitle') }}</span>
+          <span class="block truncate text-xs text-white/45">{{ t('aiAnalyzerSubtitle') }}</span>
+        </span>
+        <span class="chip chip-on !px-2.5 !py-1 !text-[10px]">{{ t('aiBadge') }}</span>
+      </button>
+
       <div class="relative">
         <Search class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/35" />
         <input
@@ -501,18 +513,6 @@ async function onCustomDeleted() {
           </button>
         </div>
       </div>
-
-      <!-- AI analyzer trigger -->
-      <button type="button" class="glass-soft flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.07]" @click="emit('ai')">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent)] text-[var(--on-accent)]">
-          <Sparkles class="size-4" />
-        </span>
-        <span class="min-w-0 flex-1">
-          <span class="block text-sm font-semibold">{{ t('aiAnalyzerTitle') }}</span>
-          <span class="block truncate text-xs text-white/45">{{ t('aiAnalyzerSubtitle') }}</span>
-        </span>
-        <span class="chip chip-on !px-2.5 !py-1 !text-[10px]">{{ t('aiBadge') }}</span>
-      </button>
     </div>
 
     <!-- AMOUNT -->

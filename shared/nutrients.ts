@@ -52,6 +52,26 @@ export const NUTRIENT_MAP: Record<string, NutrientDef> = Object.fromEntries(
   NUTRIENTS.map((n) => [n.key, n]),
 )
 
+/** Daily upper limits used by the Diary limit warnings and Key Nutrients card. */
+export const KEY_NUTRIENT_LIMITS = {
+  sugar: NUTRIENT_MAP.sugar!.dv,
+  sodium: NUTRIENT_MAP.sodium!.dv,
+} as const
+
+export type NutrientLimitStatus = 'normal' | 'warning' | 'exceeded'
+
+export function nutrientLimitProgress(value: number, limit: number): {
+  pctRaw: number
+  pct: number
+  status: NutrientLimitStatus
+} {
+  const safeValue = Number.isFinite(value) && value > 0 ? value : 0
+  const pctRaw = limit > 0 ? (safeValue / limit) * 100 : 0
+  const pct = Math.round(pctRaw)
+  const status: NutrientLimitStatus = pctRaw >= 100 ? 'exceeded' : pctRaw >= 80 ? 'warning' : 'normal'
+  return { pctRaw, pct, status }
+}
+
 export const MACRO_KEYS = ['protein', 'carbs', 'fat'] as const
 
 export const MICRO_NUTRIENTS = NUTRIENTS.filter((n) => !['calories', 'protein', 'carbs', 'fat'].includes(n.key))

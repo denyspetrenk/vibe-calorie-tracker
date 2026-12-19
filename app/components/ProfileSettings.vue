@@ -218,14 +218,14 @@ const weightUnit = computed(() => (units.value === 'imperial' ? t('lb') : t('kg'
       <div>
         <label class="label" for="pf-height">{{ t('height') }}</label>
         <div class="relative">
-          <input id="pf-height" v-model="height" class="field num pr-10" type="number" inputmode="decimal" step="any" min="1" required>
+          <input id="pf-height" v-model="height" class="field num !pr-12" type="number" inputmode="decimal" step="any" min="1" required>
           <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-white/40">{{ heightUnit }}</span>
         </div>
       </div>
       <div>
         <label class="label" for="pf-weight">{{ t('weight') }}</label>
         <div class="relative">
-          <input id="pf-weight" v-model="weight" class="field num pr-10" type="number" inputmode="decimal" step="any" min="1" required>
+          <input id="pf-weight" v-model="weight" class="field num !pr-12" type="number" inputmode="decimal" step="any" min="1" required>
           <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-white/40">{{ weightUnit }}</span>
         </div>
       </div>
@@ -296,7 +296,7 @@ const weightUnit = computed(() => (units.value === 'imperial' ? t('lb') : t('kg'
         <div v-if="useOverride" class="relative w-full shrink-0 sm:w-40">
           <input
             v-model="override"
-            class="field num pr-12"
+            class="field num !pr-12"
             type="number"
             inputmode="numeric"
             min="600"

@@ -1,115 +1,125 @@
 <script setup lang="ts">
-import { Leaf, ChevronDown } from '@lucide/vue'
-import { VITAMINS, MINERALS, NUTRIENT_MAP, formatNutrientValue, nutrientLabel } from '~~/shared/nutrients'
-import type { NutrientDef } from '~~/shared/nutrients'
+import { Leaf } from '@lucide/vue'
+import {
+  NUTRIENT_MAP, KEY_NUTRIENT_LIMITS, nutrientLimitProgress,
+} from '~~/shared/nutrients'
 
-const props = defineProps<{ totals: Record<string, number> }>()
+const props = defineProps<{
+  totals: Record<string, number>
+  fiberTarget?: number
+}>()
 
-const { t, locale } = useI18n()
-const expanded = ref(true)
-const initialized = ref(false)
+const { t, formatNumber } = useI18n()
 
-const LIMIT_KEYS = new Set(['sodium', 'cholesterol', 'sugar', 'saturatedFat'])
+const sugarLimit = KEY_NUTRIENT_LIMITS.sugar
+const sodiumLimit = KEY_NUTRIENT_LIMITS.sodium
+const fiberGoal = computed(() => (props.fiberTarget && props.fiberTarget > 0 ? props.fiberTarget : NUTRIENT_MAP.fiber!.dv))
 
-const others = computed(() => ['fiber', 'sugar', 'saturatedFat', 'cholesterol', 'choline']
-  .map((k) => NUTRIENT_MAP[k]).filter(Boolean) as NutrientDef[])
+const LIMIT_STYLES = {
+  normal: {
+    container: 'border-white/[0.07] bg-white/[0.03]',
+    color: '#9fd8ff',
+  },
+  warning: {
+    container: 'border-[rgba(255,211,138,0.45)] bg-[rgba(255,211,138,0.1)]',
+    color: '#ffd38a',
+  },
+  exceeded: {
+    container: 'border-[rgba(255,159,138,0.5)] bg-[rgba(255,159,138,0.12)]',
+    color: '#ff9f8a',
+  },
+} as const
 
-function cell(def: NutrientDef) {
-  const value = props.totals[def.key] || 0
-  const pctRaw = def.dv > 0 ? (value / def.dv) * 100 : 0
-  const pct = Math.round(pctRaw)
-  const limit = LIMIT_KEYS.has(def.key)
-  let color = 'rgba(255,255,255,0.25)'
-  if (value > 0) {
-    if (limit) color = pctRaw >= 100 ? '#ff9f8a' : pctRaw >= 70 ? '#ffd38a' : '#9fd8ff'
-    else color = pctRaw >= 100 ? '#c9f77e' : pctRaw >= 50 ? '#8fe3c4' : '#9fd8ff'
-  }
+function limitRow(key: 'sugar' | 'sodium') {
+  const value = Number(props.totals[key]) || 0
+  const limit = key === 'sugar' ? sugarLimit : sodiumLimit
+  const { pct, status } = nutrientLimitProgress(value, limit)
+  const style = LIMIT_STYLES[status]
+  const label = key === 'sugar' ? t('sugar') : t('sodiumSalt')
+  const valueText = key === 'sugar'
+    ? `${formatNumber(value, 1)} ${t('gramsShort')}`
+    : `${formatNumber(value)} mg${value > 0 ? ` · ${t('saltApprox', { n: formatNumber((value * 2.5) / 1000, 1) })}` : ''}`
+  const goalText = key === 'sugar'
+    ? `${t('dailyLimit')}: ${formatNumber(limit)} ${t('gramsShort')}`
+    : `${t('dailyLimit')}: ${formatNumber(limit)} mg`
+  const alertKey = key === 'sugar'
+    ? (status === 'exceeded' ? 'sugarLimitExceeded' : 'sugarLimitApproaching')
+    : (status === 'exceeded' ? 'sodiumLimitExceeded' : 'sodiumLimitApproaching')
   return {
-    key: def.key,
-    label: nutrientLabel(def, locale.value),
-    value: formatNutrientValue(def, value),
-    unit: def.unit === 'kcal' ? 'kcal' : def.unit,
+    key,
+    label,
     pct,
-    width: `${Math.min(100, Math.max(0, pctRaw))}%`,
-    color,
-    hasValue: value > 0,
+    width: `${Math.min(100, Math.max(0, pct))}%`,
+    color: style.color,
+    container: style.container,
+    valueText,
+    goalText,
+    status,
+    alertText: status === 'normal' ? '' : t(alertKey, { pct }),
   }
 }
 
-const vitaminCells = computed(() => VITAMINS.map(cell))
-const mineralCells = computed(() => MINERALS.map(cell))
-const otherCells = computed(() => others.value.map(cell))
+const fiberRow = computed(() => {
+  const value = Number(props.totals.fiber) || 0
+  const goal = fiberGoal.value
+  const pctRaw = goal > 0 ? (value / goal) * 100 : 0
+  const pct = Math.round(pctRaw)
+  const color = pctRaw >= 100 ? '#c9f77e' : pctRaw >= 50 ? '#8fe3c4' : '#9fd8ff'
+  return {
+    key: 'fiber' as const,
+    label: t('fiber'),
+    pct,
+    width: `${Math.min(100, Math.max(0, pct))}%`,
+    color,
+    container: pctRaw >= 100
+      ? 'border-[rgba(201,247,126,0.4)] bg-[rgba(201,247,126,0.08)]'
+      : 'border-white/[0.07] bg-white/[0.03]',
+    valueText: `${formatNumber(value, 1)} ${t('gramsShort')}`,
+    goalText: `${t('dailyTarget')}: ${formatNumber(goal)} ${t('gramsShort')}`,
+    status: 'normal' as const,
+    alertText: '',
+  }
+})
+
+const rows = computed(() => [limitRow('sugar'), limitRow('sodium'), fiberRow.value])
 </script>
 
 <template>
   <section class="glass p-5 sm:p-6">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="flex size-9 items-center justify-center rounded-2xl bg-[rgba(143,227,196,0.14)] text-[#8fe3c4]">
-          <Leaf class="size-[18px]" />
-        </span>
-        <div>
-          <h2 class="text-[15px] font-semibold">{{ t('nutrients') }}</h2>
-          <p class="text-xs text-white/45">{{ t('nutrientsSubtitle') }}</p>
-        </div>
+    <div class="flex items-start gap-2.5">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[rgba(143,227,196,0.14)] text-[#8fe3c4]">
+        <Leaf class="size-[18px]" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <h2 class="text-[15px] font-semibold">{{ t('nutrients') }}</h2>
+        <p class="text-xs text-white/45">{{ t('nutrientsSubtitle') }}</p>
       </div>
-      <button
-        type="button"
-        class="icon-btn size-8 shrink-0"
-        :aria-label="expanded ? t('showFewerNutrients') : t('showAllNutrients')"
-        @click="expanded = !expanded"
-      >
-        <ChevronDown class="size-4 transition-transform" :class="expanded ? 'rotate-180' : ''" />
-      </button>
     </div>
 
-    <div v-if="expanded" class="mt-5 space-y-5">
-      <div>
-        <h3 class="label !mb-2">{{ t('vitamins') }}</h3>
-        <div class="grid grid-cols-2 gap-2">
-          <div v-for="c in vitaminCells" :key="c.key" class="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-2">
-            <div class="flex items-baseline justify-between gap-1.5">
-              <span class="truncate text-[11px] leading-tight text-white/65">{{ c.label }}</span>
-              <span class="num shrink-0 text-[11px] font-semibold" :style="{ color: c.hasValue ? c.color : 'rgba(255,255,255,0.3)' }">{{ c.pct }}%</span>
-            </div>
-            <p class="num mt-0.5 text-[10px] text-white/40">{{ c.value }} {{ c.unit }}</p>
-            <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.07]">
-              <div class="h-full rounded-full transition-[width] duration-500" :style="{ width: c.width, background: c.color }" />
-            </div>
+    <div class="mt-4 space-y-2.5">
+      <div
+        v-for="row in rows"
+        :key="row.key"
+        class="rounded-xl border px-3.5 py-2.5"
+        :class="row.container"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full" :style="{ background: row.color }" />
+            <span class="truncate text-[13px] font-medium text-white/85">{{ row.label }}</span>
           </div>
+          <span class="num shrink-0 text-xs font-semibold" :style="{ color: row.color }">{{ row.pct }}%</span>
         </div>
-      </div>
-
-      <div>
-        <h3 class="label !mb-2">{{ t('minerals') }}</h3>
-        <div class="grid grid-cols-2 gap-2">
-          <div v-for="c in mineralCells" :key="c.key" class="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-2">
-            <div class="flex items-baseline justify-between gap-1.5">
-              <span class="truncate text-[11px] leading-tight text-white/65">{{ c.label }}</span>
-              <span class="num shrink-0 text-[11px] font-semibold" :style="{ color: c.hasValue ? c.color : 'rgba(255,255,255,0.3)' }">{{ c.pct }}%</span>
-            </div>
-            <p class="num mt-0.5 text-[10px] text-white/40">{{ c.value }} {{ c.unit }}</p>
-            <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.07]">
-              <div class="h-full rounded-full transition-[width] duration-500" :style="{ width: c.width, background: c.color }" />
-            </div>
-          </div>
+        <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] text-white/45">
+          <span class="num">{{ row.valueText }}</span>
+          <span class="num">{{ row.goalText }}</span>
         </div>
-      </div>
-
-      <div>
-        <h3 class="label !mb-2">{{ t('otherNutrients') }}</h3>
-        <div class="grid grid-cols-2 gap-2">
-          <div v-for="c in otherCells" :key="c.key" class="rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-2">
-            <div class="flex items-baseline justify-between gap-1.5">
-              <span class="truncate text-[11px] leading-tight text-white/65">{{ c.label }}</span>
-              <span class="num shrink-0 text-[11px] font-semibold" :style="{ color: c.hasValue ? c.color : 'rgba(255,255,255,0.3)' }">{{ c.pct }}%</span>
-            </div>
-            <p class="num mt-0.5 text-[10px] text-white/40">{{ c.value }} {{ c.unit }}</p>
-            <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.07]">
-              <div class="h-full rounded-full transition-[width] duration-500" :style="{ width: c.width, background: c.color }" />
-            </div>
-          </div>
+        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+          <div class="h-full rounded-full" :style="{ width: row.width, background: row.color }" />
         </div>
+        <p v-if="row.alertText" class="mt-1.5 text-[11px] font-medium" :style="{ color: row.color }">
+          {{ row.alertText }}
+        </p>
       </div>
     </div>
   </section>

@@ -2,7 +2,7 @@
 import { Sparkles, AlertCircle, RotateCw } from '@lucide/vue'
 import type { Entry, Exercise, MealKey, Settings, Targets, WeightLog } from '~~/shared/types'
 import { MEALS } from '~~/shared/types'
-import { scaleNutrients, sumNutrients } from '~~/shared/nutrients'
+import { scaleNutrients, sumNutrients, KEY_NUTRIENT_LIMITS, nutrientLimitProgress } from '~~/shared/nutrients'
 import { quoteForDate } from '~/data/quotes'
 
 definePageMeta({ layout: 'default' })
@@ -112,8 +112,29 @@ const entriesByMeal = computed(() => {
 })
 
 const quote = computed(() => quoteForDate(date.value, locale.value))
+const quoteAuthor = computed(() => {
+  const raw = (locale.value === 'uk' ? quote.value.authorUk : quote.value.authorEn) || ''
+  const author = raw.trim()
+  if (!author) return ''
+  const normalized = author.toLowerCase()
+  if (normalized === 'caloriboo' || normalized === 'unknown' || normalized === 'невідомий') return ''
+  return author
+})
 const heroDate = computed(() => formatLongDate(date.value, locale.value))
 const isToday = computed(() => date.value === todayISO())
+
+const limitAlerts = computed(() => {
+  const alerts: Array<{ key: string; status: 'warning' | 'exceeded'; message: string }> = []
+  for (const key of ['sugar', 'sodium'] as const) {
+    const { pct, status } = nutrientLimitProgress(totals.value[key] || 0, KEY_NUTRIENT_LIMITS[key])
+    if (status === 'normal') continue
+    const message = key === 'sugar'
+      ? t(status === 'exceeded' ? 'sugarLimitExceeded' : 'sugarLimitApproaching', { pct })
+      : t(status === 'exceeded' ? 'sodiumLimitExceeded' : 'sodiumLimitApproaching', { pct })
+    alerts.push({ key, status, message })
+  }
+  return alerts
+})
 
 useHead({ title: computed(() => `${heroDate.value} · CaloriBOO`) })
 
@@ -186,14 +207,14 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
   <div>
     <!-- Hero -->
     <section class="mb-6 mt-2 text-center sm:mb-8 sm:mt-4">
-      <h1 class="hero-date font-serif text-[clamp(2rem,7vw,3.4rem)] font-medium leading-[1.05] tracking-[-0.025em] text-white">
+      <h1 class="hero-date font-serif text-[clamp(2rem,7vw,3.4rem)] font-medium leading-[1.05] tracking-[0.015em] text-white">
         {{ heroDate }}
       </h1>
       <div class="mx-auto mt-3 flex max-w-xl items-start justify-center gap-2.5 px-1 sm:mt-4">
         <Sparkles class="mt-1 size-3.5 shrink-0 text-[var(--accent)]/70" />
         <p class="text-[13px] italic leading-relaxed text-white/60 sm:text-sm">
           “{{ locale === 'uk' ? quote.uk : quote.en }}”
-          <span class="not-italic text-white/35">— {{ locale === 'uk' ? quote.authorUk : quote.authorEn }}</span>
+          <span v-if="quoteAuthor" class="not-italic text-white/35">— {{ quoteAuthor }}</span>
         </p>
       </div>
       <div class="mt-5 flex justify-center sm:mt-6">
@@ -224,48 +245,65 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
     </div>
 
     <!-- Content -->
-    <div v-else-if="data && settings && targets" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
-      <!-- Left: diary -->
-      <div class="space-y-4 fade-up">
-        <DiarySection
-          v-for="m in MEALS"
-          :key="m"
-          :meal="m"
-          :entries="entriesByMeal[m]"
-          @add="openAdd(m)"
-          @copy-yesterday="copyYesterdayMeal(m)"
-          @select="openEntry"
-        />
-
-        <ExerciseSection
-          :exercises="exercises"
-          @add="exerciseOpen = true"
-          @delete="deleteExercise"
-        />
+    <div v-else-if="data && settings && targets">
+      <div v-if="limitAlerts.length" class="mb-4 space-y-2">
+        <div
+          v-for="alert in limitAlerts"
+          :key="alert.key"
+          role="alert"
+          class="flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-medium"
+          :class="alert.status === 'exceeded'
+            ? 'border-[rgba(255,159,138,0.5)] bg-[rgba(255,159,138,0.14)] text-[#ffc4b8]'
+            : 'border-[rgba(255,211,138,0.45)] bg-[rgba(255,211,138,0.12)] text-[#ffd38a]'"
+        >
+          <AlertCircle class="size-4 shrink-0" />
+          <span>{{ alert.message }}</span>
+        </div>
       </div>
 
-      <!-- Right: summary + nutrients + weight -->
-      <aside class="space-y-4 lg:sticky lg:top-5 fade-up">
-        <SummaryCard
-          :totals="totals"
-          :targets="targets"
-          :burned="burned"
-          :using-imported="usingImported"
-          :is-today="isToday"
-          @add="openAdd(mealForNow())"
-          @copy-yesterday="copyYesterdayMeal()"
-        />
+      <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
+        <!-- Left: diary -->
+        <div class="space-y-4 fade-up">
+          <DiarySection
+            v-for="m in MEALS"
+            :key="m"
+            :meal="m"
+            :entries="entriesByMeal[m]"
+            @add="openAdd(m)"
+            @copy-yesterday="copyYesterdayMeal(m)"
+            @select="openEntry"
+          />
 
-        <WeightCard
-          :date="date"
-          :weight="data.weight"
-          :latest="data.latestWeight"
-          :units="settings.units"
-          @saved="onWeightSaved"
-        />
+          <ExerciseSection
+            :exercises="exercises"
+            @add="exerciseOpen = true"
+            @delete="deleteExercise"
+          />
+        </div>
 
-        <NutrientPanel :totals="totals" />
-      </aside>
+        <!-- Right: summary + nutrients + weight -->
+        <aside class="space-y-4 lg:sticky lg:top-5 fade-up">
+          <SummaryCard
+            :totals="totals"
+            :targets="targets"
+            :burned="burned"
+            :using-imported="usingImported"
+            :is-today="isToday"
+            @add="openAdd(mealForNow())"
+            @copy-yesterday="copyYesterdayMeal()"
+          />
+
+          <WeightCard
+            :date="date"
+            :weight="data.weight"
+            :latest="data.latestWeight"
+            :units="settings.units"
+            @saved="onWeightSaved"
+          />
+
+          <NutrientPanel :totals="totals" :fiber-target="targets.fiber" />
+        </aside>
+      </div>
     </div>
 
     <!-- Sheets -->

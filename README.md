@@ -52,7 +52,7 @@ The analyzer sends Gemini only the context needed for nutrition estimation: sex,
 
 ## Quick start (local)
 
-Requires Node 24+ (uses the built-in `node:sqlite`).
+Requires Node **24.15+** (or Node 26+). CaloriBOO uses the built-in `node:sqlite` (`DatabaseSync`), which is available unflagged in Node 24 — no `--experimental-sqlite` flag is needed.
 
 ```bash
 pnpm install
@@ -70,24 +70,35 @@ Data is stored in `./data` (`caloriboo.db`) unless `DATA_DIR` is set.
 
 ## Deploy on a Raspberry Pi 4 with Docker
 
+The image supports `linux/arm64` natively: the build stage uses Debian/glibc Node 24 for pnpm/esbuild/rolldown, and the runtime stage uses Node 24 Alpine with `node:sqlite` built in. Building directly on the Pi (without `--platform` overrides) produces an `arm64` image.
+
 1. Install Docker and the Compose plugin on the Pi.
-2. Copy this project to the Pi (e.g. `~/caloriboo`).
-3. Create your environment file:
-
+2. Get the project onto the Pi — either clone it or copy the repository (e.g. `~/caloriboo`) with `rsync`/`scp`:
    ```bash
-   cp .env.example .env
-   # edit APP_INVITE_CODE to something only you two know
+   git clone <your-repo-url> ~/caloriboo
+   # or: rsync -av --exclude '.env' --exclude 'data' ./ pi@<pi-ip>:~/caloriboo/
    ```
-
-4. Build and start:
-
+3. Create `.env` **separately from Git** (it is git-ignored and excluded from the Docker build context) and lock it down:
+   ```bash
+   cd ~/caloriboo
+   cp .env.example .env
+   # edit APP_INVITE_CODE and GEMINI_API_KEY
+   chmod 600 .env
+   ```
+   Compose reads `.env` automatically for variable interpolation, so the `GEMINI_*` and `APP_INVITE_CODE` values reach the container without being baked into the image. Optional variables fall back to their defaults when unset.
+4. Build and start directly on the Pi so the native `arm64` image is built:
    ```bash
    docker compose up -d --build
    ```
+5. Verify the container is healthy and inspect startup logs:
+   ```bash
+   docker compose ps          # STATUS should show "healthy"
+   docker compose logs -f     # Ctrl+C to stop following
+   ```
+   The healthcheck polls `http://127.0.0.1:5879/api/health` inside the container. You can also check from the host with `wget -qO- http://127.0.0.1:5879/api/health` or `curl`.
+6. Open `http://<pi-ip>:5879` on your phone or computer and complete `/setup`.
 
-5. Open `http://<pi-ip>:5879` on your phone or computer.
-
-The container listens on port `5879`, stores its SQLite database in `./data` (mounted at `/data`), and restarts automatically unless stopped. The entrypoint fixes ownership of `/data` so the app runs as the unprivileged `node` user inside the container.
+The container listens on port `5879`, stores its SQLite database in `./data` (mounted at `/data`, with WAL files alongside it), and restarts automatically unless stopped. The entrypoint fixes ownership of `/data` and then drops privileges to the unprivileged `node` user inside the container.
 
 To update later:
 
@@ -150,7 +161,7 @@ Open the app in Chrome/Safari on your phone and choose **Add to Home Screen** / 
 
 ## Backup
 
-Back up the `data/` folder on the Pi (the SQLite database). With Docker that's the `./data` directory next to `docker-compose.yml`. The database uses WAL mode, so stop the container first or copy all three `caloriboo.db*` files together.
+Back up the `data/` folder on the Pi (the SQLite database). With Docker that's the `./data` directory next to `docker-compose.yml`. The database uses WAL mode (`caloriboo.db`, `caloriboo.db-wal`, `caloriboo.db-shm`), so stop the container first or copy all three files together.
 
 ## Project structure
 
