@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { Entry, Exercise, Food, FoodUnits, MealKey, Settings, UnitKey, User, WeightLog } from '~~/shared/types'
+import type { CoachMeal, DayNote, DayNoteKind, Entry, Exercise, Food, FoodUnits, MealKey, Settings, UnitKey, User, WeightLog } from '~~/shared/types'
+import { COACH_MEALS } from '~~/shared/types'
 import { normalizeNutrients } from '~~/shared/nutrients'
 import { SEED_FOODS } from './seed-foods'
 
@@ -134,8 +135,21 @@ function migrate(db: DatabaseSync) {
       PRIMARY KEY (user_id, date)
     );
 
+    CREATE TABLE IF NOT EXISTS day_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      meal TEXT,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_entries_user_date ON entries(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_exercises_user_date ON exercises(user_id, date);
+    CREATE INDEX IF NOT EXISTS idx_day_notes_user_date ON day_notes(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_foods_user ON foods(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_favorites_user ON favorites(user_id);
@@ -354,4 +368,74 @@ export function incrementAiUsage(userId: number, date: string): number {
      ON CONFLICT(user_id, date) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`,
   ).run(userId, date, new Date().toISOString())
   return getAiUsageCount(userId, date)
+}
+
+/* ------------------------------ Day notes ------------------------------ */
+
+function isDayNoteKind(value: unknown): value is DayNoteKind {
+  return value === 'meal_suggestion' || value === 'day_summary' || value === 'custom'
+}
+
+function isCoachMealValue(value: unknown): value is CoachMeal {
+  return typeof value === 'string' && (COACH_MEALS as readonly string[]).includes(value)
+}
+
+export function mapDayNoteRow(row: Record<string, any>): DayNote {
+  return {
+    id: Number(row.id),
+    date: String(row.date),
+    kind: isDayNoteKind(row.kind) ? row.kind : 'custom',
+    meal: isCoachMealValue(row.meal) ? row.meal : null,
+    title: String(row.title),
+    content: String(row.content),
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  }
+}
+
+export function listDayNotes(userId: number, date: string): DayNote[] {
+  const rows = useDb().prepare(
+    'SELECT * FROM day_notes WHERE user_id = ? AND date = ? ORDER BY created_at ASC, id ASC',
+  ).all(userId, date) as Record<string, any>[]
+  return rows.map(mapDayNoteRow)
+}
+
+export function getDayNote(userId: number, id: number): DayNote | null {
+  const row = useDb().prepare(
+    'SELECT * FROM day_notes WHERE id = ? AND user_id = ?',
+  ).get(id, userId) as Record<string, any> | undefined
+  return row ? mapDayNoteRow(row) : null
+}
+
+export function createDayNote(userId: number, input: {
+  date: string
+  kind: DayNoteKind
+  meal: CoachMeal | null
+  title: string
+  content: string
+}): DayNote {
+  const now = new Date().toISOString()
+  const res = useDb().prepare(
+    `INSERT INTO day_notes (user_id, date, kind, meal, title, content, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(userId, input.date, input.kind, input.meal, input.title, input.content, now, now)
+  const row = useDb().prepare('SELECT * FROM day_notes WHERE id = ?').get(Number(res.lastInsertRowid)) as Record<string, any>
+  return mapDayNoteRow(row)
+}
+
+export function updateDayNote(userId: number, id: number, patch: {
+  title: string
+  content: string
+}): DayNote | null {
+  const existing = getDayNote(userId, id)
+  if (!existing) return null
+  useDb().prepare(
+    'UPDATE day_notes SET title = ?, content = ?, updated_at = ? WHERE id = ? AND user_id = ?',
+  ).run(patch.title, patch.content, new Date().toISOString(), id, userId)
+  return getDayNote(userId, id)
+}
+
+export function deleteDayNote(userId: number, id: number): boolean {
+  const res = useDb().prepare('DELETE FROM day_notes WHERE id = ? AND user_id = ?').run(id, userId)
+  return Number(res.changes) > 0
 }

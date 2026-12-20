@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Plus, Copy, Info, Sparkles } from '@lucide/vue'
-import type { Targets } from '~~/shared/types'
+import { Plus, Copy, Info, Sparkles, Bot, ChevronDown, Lightbulb } from '@lucide/vue'
+import type { AiAdviceMode, CoachMeal, Targets } from '~~/shared/types'
+import { COACH_MEALS } from '~~/shared/types'
 
 const props = defineProps<{
   totals: Record<string, number>
@@ -8,12 +9,31 @@ const props = defineProps<{
   burned: number
   usingImported: boolean
   isToday: boolean
+  isYesterday?: boolean
   hasEntries: boolean
 }>()
 
-const emit = defineEmits<{ add: []; copyYesterday: []; ai: [] }>()
+const emit = defineEmits<{
+  add: []
+  copyYesterday: []
+  ai: []
+  coach: [payload: { mode: AiAdviceMode; meal: CoachMeal | null }]
+}>()
 
-const { t, formatNumber } = useI18n()
+const { t, formatNumber, mealLabel } = useI18n()
+
+const coachOpen = ref(false)
+
+const summaryLabel = computed(() => {
+  if (props.isToday) return t('coachSummarizeToday')
+  if (props.isYesterday) return t('coachSummarizeYesterday')
+  return t('coachSummarizeDay')
+})
+
+function pickCoach(nextMode: AiAdviceMode, nextMeal: CoachMeal | null) {
+  coachOpen.value = false
+  emit('coach', { mode: nextMode, meal: nextMeal })
+}
 
 const eaten = computed(() => Math.round(props.totals.calories || 0))
 const remaining = computed(() => props.targets.calories + props.burned - eaten.value)
@@ -123,5 +143,61 @@ function macroPct(value: number, target: number) {
     <button v-else type="button" class="btn btn-ghost mt-2 w-full" @click="emit('copyYesterday')">
       <Copy class="size-4" />{{ t('copyYesterday') }}
     </button>
+
+    <!-- Compact AI Coach submenu: meal ideas or an objective day summary. -->
+    <div class="relative mt-3">
+      <button
+        type="button"
+        class="btn btn-ghost w-full !py-2.5 text-sm"
+        :aria-expanded="coachOpen"
+        aria-haspopup="menu"
+        data-testid="coach-trigger"
+        @click="coachOpen = !coachOpen"
+      >
+        <Bot class="size-4 shrink-0" />
+        <span class="min-w-0 truncate">{{ t('coachButton') }}</span>
+        <ChevronDown class="ml-auto size-3.5 shrink-0 transition-transform" :class="coachOpen ? 'rotate-180' : ''" />
+      </button>
+
+      <div
+        v-if="coachOpen"
+        class="fixed inset-0 z-30 cursor-default"
+        aria-hidden="true"
+        @click="coachOpen = false"
+      />
+
+      <Transition name="sheet-fade">
+        <div
+          v-if="coachOpen"
+          class="absolute inset-x-0 top-full z-40 mt-2 min-w-0 rounded-2xl border border-[rgba(148,180,161,0.24)] bg-[var(--slate-surface)] p-3 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
+          role="menu"
+          data-testid="coach-menu"
+        >
+          <p class="label !mb-2">{{ t('coachSuggestMeal') }}</p>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button
+              v-for="m in COACH_MEALS"
+              :key="m"
+              type="button"
+              role="menuitem"
+              class="chip min-w-0 justify-center !py-2"
+              :data-testid="`coach-meal-${m}`"
+              @click="pickCoach('meal_suggestion', m)"
+            >{{ mealLabel(m) }}</button>
+          </div>
+          <div class="my-2.5 h-px bg-white/10" />
+          <button
+            type="button"
+            role="menuitem"
+            class="chip w-full min-w-0 justify-center !py-2"
+            data-testid="coach-summary"
+            @click="pickCoach('day_summary', null)"
+          >
+            <Lightbulb class="size-3.5 shrink-0" />
+            <span class="min-w-0 truncate">{{ summaryLabel }}</span>
+          </button>
+        </div>
+      </Transition>
+    </div>
   </section>
 </template>

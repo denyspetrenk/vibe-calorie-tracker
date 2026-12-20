@@ -137,3 +137,32 @@ export interface AiAnalyzeResponse {
   usage: AiUsage
   model: string
 }
+
+/* ------------------------------ AI Coach & day notes ------------------------------ */
+
+export type AiAdviceMode = 'meal_suggestion' | 'day_summary'
+
+export const COACH_MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const
+export type CoachMeal = (typeof COACH_MEALS)[number]
+
+export type DayNoteKind = AiAdviceMode | 'custom'
+
+export interface DayNote {
+  id: number
+  date: string
+  kind: DayNoteKind
+  meal: CoachMeal | null
+  title: string
+  content: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AiAdviceResponse {
+  advice: string
+  mode: AiAdviceMode
+  date: string
+  meal: CoachMeal | null
+  suggestedTitle: string
+  quota: AiUsage
+}

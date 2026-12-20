@@ -3,18 +3,21 @@ import type { H3Event } from 'h3'
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai'
 import type { Schema } from '@google/genai'
 import type {
+  AiAdviceMode,
+  AiAdviceResponse,
   AiAnalysis,
   AiConfidence,
   AiFoodItem,
   AiNutrients,
   AiUsage,
+  CoachMeal,
   MealKey,
   Settings,
   User,
 } from '~~/shared/types'
-import { MEALS } from '~~/shared/types'
-import { DEFAULT_TIMEZONE, isFutureISO, isValidISO } from '~~/shared/dates'
-import { scaleNutrients, sumNutrients } from '~~/shared/nutrients'
+import { COACH_MEALS, MEALS } from '~~/shared/types'
+import { DEFAULT_TIMEZONE, diffDays, getCurrentHour, isFutureISO, isValidISO, parseISO } from '~~/shared/dates'
+import { KEY_NUTRIENT_LIMITS, NUTRIENTS, scaleNutrients, sumNutrients } from '~~/shared/nutrients'
 import { computeTargets } from '~~/shared/units'
 
 const MAX_DESCRIPTION_LENGTH = 500
@@ -672,6 +675,421 @@ export async function analyzeWithGemini(
         ? err.data.code
         : classifyStatus(errorStatus(err), errorText(err))
       // Content blocks and malformed output will not improve on another model.
+      if (code === 'blocked' || code === 'malformed_response' || code === 'invalid_api_key') {
+        throw isOwnError ? err : aiError(code, AI_ERROR_HTTP[code], locale)
+      }
+      const retryable = code === 'rate_limited' || code === 'overloaded' || code === 'timeout'
+      if (!retryable) {
+        throw isOwnError ? err : aiError(code ?? 'unknown', AI_ERROR_HTTP[code ?? 'unknown'], locale)
+      }
+      lastTypedError = isOwnError ? err : aiError(code, AI_ERROR_HTTP[code], locale)
+    }
+  }
+
+  throw lastTypedError ?? aiError('unknown', AI_ERROR_HTTP.unknown, locale)
+}
+
+/* ------------------------------ AI Coach advice ------------------------------ */
+
+export interface AiAdviceInput {
+  date: string
+  mode: AiAdviceMode
+  meal: CoachMeal | null
+  hint: string
+}
+
+const MAX_HINT_LENGTH = 300
+
+const COACH_MEAL_LABELS: Record<CoachMeal, { en: string; uk: string }> = {
+  breakfast: { en: 'Breakfast', uk: 'Сніданок' },
+  lunch: { en: 'Lunch', uk: 'Обід' },
+  dinner: { en: 'Dinner', uk: 'Вечеря' },
+  snacks: { en: 'Snacks', uk: 'Перекус' },
+}
+
+const FRUIT_PATTERN = /(apple|banana|berr|fruit|orange|pear|grape|kiwi|mango|melon|watermelon|peach|plum|cherr|strawberr|blueberr|raspberr|яблук|банан|ягід|ягод|фрукт|апельсин|груш|виноград|ківі|манго|дин|персик|слив|вишн|полуниц|чорниц|малин)/i
+
+function isCoachMeal(value: unknown): value is CoachMeal {
+  return typeof value === 'string' && (COACH_MEALS as readonly string[]).includes(value)
+}
+
+function defaultCoachMeal(timezone: string): CoachMeal {
+  const hour = getCurrentHour(timezone)
+  if (hour < 11) return 'breakfast'
+  if (hour < 16) return 'lunch'
+  if (hour < 21) return 'dinner'
+  return 'snacks'
+}
+
+export function parseAiAdviceInput(
+  body: any,
+  locale: 'en' | 'uk',
+  timezone: string = DEFAULT_TIMEZONE,
+): AiAdviceInput {
+  const date = typeof body?.date === 'string' ? body.date : ''
+  if (!isValidISO(date)) throw aiError('invalid_input', 400, locale)
+  if (isFutureISO(date, new Date(), timezone)) throw aiError('future_date', 400, locale)
+
+  const mode = body?.mode
+  if (mode !== 'meal_suggestion' && mode !== 'day_summary') {
+    throw aiError('invalid_input', 400, locale)
+  }
+
+  let meal: CoachMeal | null = null
+  if (mode === 'meal_suggestion') {
+    const rawMeal = body?.meal
+    if (rawMeal !== undefined && rawMeal !== null && rawMeal !== '') {
+      if (!isCoachMeal(rawMeal)) throw aiError('invalid_input', 400, locale)
+      meal = rawMeal
+    } else {
+      meal = defaultCoachMeal(timezone)
+    }
+  }
+
+  const hint = String(body?.hint ?? '').trim()
+  if (hint.length > MAX_HINT_LENGTH) throw aiError('invalid_input', 400, locale)
+
+  return { date, mode, meal, hint }
+}
+
+function fmtNum(value: number, digits = 0): string {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '0'
+  if (digits <= 0) return String(Math.round(n))
+  const p = 10 ** digits
+  return String(Math.round(n * p) / p)
+}
+
+function pctOfLimit(value: number, limit: number): string {
+  if (!Number.isFinite(limit) || limit <= 0) return 'n/a'
+  return `${Math.round((Number(value) || 0) / limit * 100)}%`
+}
+
+function currentTimeInZone(timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date())
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: DEFAULT_TIMEZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date())
+  }
+}
+
+interface AdvicePromptInput {
+  event: H3Event
+  userId: number
+  input: AiAdviceInput
+  settings: Settings
+}
+
+function buildAdvicePrompt({ event, userId, input, settings }: AdvicePromptInput): string {
+  const locale = localeOf(settings)
+  const localeName = locale === 'uk' ? 'Ukrainian (uk)' : 'English (en)'
+  const timezone = appTimezone(event)
+  const today = appTodayKey(event)
+  const targets = computeTargets(settings)
+  const db = useDb()
+
+  const entries = (db.prepare(
+    'SELECT * FROM entries WHERE user_id = ? AND date = ? ORDER BY sort ASC, id ASC',
+  ).all(userId, input.date) as Record<string, any>[])
+    .slice(0, 80)
+    .map(mapEntryRow)
+
+  const exercises = (db.prepare(
+    'SELECT * FROM exercises WHERE user_id = ? AND date = ? ORDER BY id ASC',
+  ).all(userId, input.date) as Record<string, any>[])
+    .slice(0, 40)
+    .map(mapExerciseRow)
+
+  const imported = db.prepare(
+    'SELECT * FROM imported_daily WHERE user_id = ? AND date = ?',
+  ).get(userId, input.date) as Record<string, any> | undefined
+
+  let consumed: Record<string, number> = {}
+  if (entries.length) {
+    consumed = sumNutrients(entries.map((entry) => ({
+      nutrients: scaleNutrients(entry.per100, entry.amountG),
+    })))
+  } else if (imported) {
+    consumed = {
+      calories: Number(imported.calories) || 0,
+      protein: Number(imported.protein) || 0,
+      carbs: Number(imported.carbs) || 0,
+      fat: Number(imported.fat) || 0,
+      fiber: Number(imported.fiber) || 0,
+    }
+  }
+
+  const eatenKcal = Number(consumed.calories) || 0
+  const burnedKcal = exercises.reduce((sum, ex) => sum + (Number(ex.calories) || 0), 0)
+  const remainingKcal = Math.round(targets.calories + burnedKcal - eatenKcal)
+
+  const sugarLimit = KEY_NUTRIENT_LIMITS.sugar
+  const sodiumLimit = KEY_NUTRIENT_LIMITS.sodium
+  const sugar = Number(consumed.sugar) || 0
+  const sodium = Number(consumed.sodium) || 0
+  const fiber = Number(consumed.fiber) || 0
+
+  const baseNutrientKeys = new Set(['calories', 'protein', 'carbs', 'fat', 'fiber', 'sugar', 'sodium'])
+  const otherNutrients = NUTRIENTS
+    .filter((def) => !baseNutrientKeys.has(def.key) && (Number(consumed[def.key]) || 0) > 0)
+    .slice(0, 12)
+    .map((def) => `${def.labelEn} ${fmtNum(consumed[def.key] || 0, def.digits)} ${def.unit}`)
+
+  const fruitEntries = entries.filter((entry) => FRUIT_PATTERN.test(entry.name))
+  const hasFruit = fruitEntries.length > 0
+
+  const mealLines: string[] = []
+  if (entries.length) {
+    for (const meal of MEALS) {
+      const mealEntries = entries.filter((entry) => entry.meal === meal)
+      if (!mealEntries.length) continue
+      mealLines.push(`${meal}:`)
+      for (const entry of mealEntries) {
+        const n = scaleNutrients(entry.per100, entry.amountG)
+        mealLines.push(
+          `- ${entry.name} — ${fmtNum(entry.amountG)} g, ${fmtNum(n.calories || 0)} kcal, `
+          + `protein ${fmtNum(n.protein || 0, 1)} g, carbs ${fmtNum(n.carbs || 0, 1)} g, `
+          + `fat ${fmtNum(n.fat || 0, 1)} g, fiber ${fmtNum(n.fiber || 0, 1)} g, `
+          + `sugar ${fmtNum(n.sugar || 0, 1)} g, sodium ${fmtNum(n.sodium || 0)} mg`,
+        )
+      }
+    }
+  } else if (imported) {
+    mealLines.push(
+      `- Imported daily totals only (Cronometer): ${fmtNum(eatenKcal)} kcal, `
+      + `protein ${fmtNum(consumed.protein || 0, 1)} g, carbs ${fmtNum(consumed.carbs || 0, 1)} g, `
+      + `fat ${fmtNum(consumed.fat || 0, 1)} g, fiber ${fmtNum(fiber, 1)} g (individual foods not listed)`,
+    )
+  } else {
+    mealLines.push('(nothing logged yet on this date)')
+  }
+
+  const exerciseLines = exercises.length
+    ? exercises.map((ex) => {
+        const mins = Number(ex.minutes) || 0
+        return `- ${ex.name}${mins > 0 ? ` (${fmtNum(mins)} min)` : ''} — ${fmtNum(ex.calories || 0)} kcal burned`
+      })
+    : ['(no exercise logged)']
+
+  const isToday = input.date === today
+  const dayDiff = diffDays(today, input.date)
+  const relation = isToday
+    ? 'today'
+    : dayDiff === 1
+      ? 'yesterday'
+      : dayDiff > 1
+        ? `${dayDiff} days ago`
+        : input.date
+
+  const modeTask = input.mode === 'meal_suggestion'
+    ? [
+        `TASK — MEAL SUGGESTION for the "${input.meal}" meal slot (${COACH_MEAL_LABELS[input.meal!][locale]}).`,
+        'Suggest 2–3 practical, realistic meal ideas for this slot that fit the remaining calories and macros (pay special attention to the protein vs carbs/fat balance), and respect the sugar and sodium limits.',
+        'Give approximate portions and keep the ideas easy to prepare with everyday foods unless the user hint says otherwise.',
+        input.hint
+          ? `Incorporate the user's hint/preference: "${input.hint}".`
+          : 'No extra user hint was provided.',
+      ]
+    : [
+        `TASK — DAY SUMMARY for ${input.date} (${relation}).`,
+        'Objectively summarize how this day went: what worked well, calorie and macro balance, and sugar/sodium/fiber notes.',
+        hasFruit
+          ? 'Fruit entries are present on this day, so if sugar is high, distinguish natural sugar from fruit rather than scolding harshly.'
+          : 'If sugar is high without fruit entries, note it calmly and practically.',
+        isToday
+          ? 'Finish with 1–2 concrete, actionable tips for the rest of today.'
+          : 'Finish with 1–2 concrete, actionable tips for tomorrow.',
+        'If little or nothing was logged, say so gently without judgement and give a simple starting point.',
+      ]
+
+  const lines = [
+    'You are CaloriBOO’s AI Coach, a supportive, practical nutrition advisor. Use only the data provided below; do not invent foods or numbers that are not implied by it.',
+    '',
+    `OUTPUT LANGUAGE: ${localeName}. Write the entire response in this language.`,
+    `USER UNITS: ${settings.units === 'imperial' ? 'imperial preference' : 'metric preference'} (nutrition values always use kcal, g and mg).`,
+    '',
+    'OUTPUT FORMAT (strict):',
+    '- Plain readable text only. Do NOT use markdown: no headings with #, no **bold**, no tables, no code blocks.',
+    '- Target roughly 120–220 words. Use 2–4 short paragraphs, or a short intro plus simple lines starting with "- ".',
+    '- No greetings, no filler, no sign-off. Start directly with the useful content.',
+    '- Tone: supportive, calm, concise, practical. Never shame or moralise.',
+    '- Safety: no extreme or unsafe diet advice, no detoxes, no prolonged fasting, no medical claims.',
+    '',
+    'USER PROFILE (non-PII context only; never identify or contact the user):',
+    `- Sex: ${settings.sex}`,
+    `- Age: ${settings.age}`,
+    `- Height: ${settings.heightCm} cm`,
+    `- Weight: ${settings.weightKg} kg`,
+    `- Activity level: ${settings.activity}`,
+    `- Goal: ${settings.goal}`,
+    `- Pace: ${settings.rateKgWeek} kg/week`,
+    `- Unit system: ${settings.units}`,
+    `- Locale: ${locale}`,
+    `- Daily targets: ${targets.calories} kcal, protein ${targets.protein} g, carbs ${targets.carbs} g, fat ${targets.fat} g, fiber ${targets.fiber} g`,
+    `- Sugar upper limit: ${sugarLimit} g/day`,
+    `- Sodium upper limit: ${sodiumLimit} mg/day`,
+    '',
+    'DAY STATUS:',
+    `- Date: ${input.date} (${relation})`,
+    `- Is today: ${isToday ? 'yes' : 'no'}`,
+    `- Current local time (${timezone}): ${currentTimeInZone(timezone)}${isToday ? '' : ' (reference only; the day being reviewed is not today)'}`,
+    `- Calories eaten: ${fmtNum(eatenKcal)} kcal`,
+    `- Calories burned by exercise: ${fmtNum(burnedKcal)} kcal`,
+    `- Remaining calories (target + burned - eaten): ${fmtNum(remainingKcal)} kcal`,
+    `- Protein: eaten ${fmtNum(consumed.protein || 0, 1)} g / target ${targets.protein} g / remaining ${fmtNum(targets.protein - (Number(consumed.protein) || 0), 1)} g`,
+    `- Carbs: eaten ${fmtNum(consumed.carbs || 0, 1)} g / target ${targets.carbs} g / remaining ${fmtNum(targets.carbs - (Number(consumed.carbs) || 0), 1)} g`,
+    `- Fat: eaten ${fmtNum(consumed.fat || 0, 1)} g / target ${targets.fat} g / remaining ${fmtNum(targets.fat - (Number(consumed.fat) || 0), 1)} g`,
+    `- Fiber: ${fmtNum(fiber, 1)} g / target ${targets.fiber} g (${pctOfLimit(fiber, targets.fiber)} of target)`,
+    `- Sugar: ${fmtNum(sugar, 1)} g (${pctOfLimit(sugar, sugarLimit)} of ${sugarLimit} g limit)`,
+    `- Sodium: ${fmtNum(sodium)} mg (${pctOfLimit(sodium, sodiumLimit)} of ${sodiumLimit} mg limit)`,
+    `- Other logged nutrients (non-zero): ${otherNutrients.length ? otherNutrients.join(', ') : 'none'}`,
+    `- Fruit entries present: ${hasFruit ? 'yes' : 'no'}`,
+    '',
+    'FOOD ENTRIES GROUPED BY MEAL:',
+    ...mealLines,
+    '',
+    'EXERCISE LOGGED:',
+    ...exerciseLines,
+    '',
+    ...modeTask,
+    '',
+    'RULES:',
+    '1. Ground every suggestion in the numbers above (remaining calories/macros, limits, time of day if today).',
+    '2. Be realistic about portions and food combinations; avoid unrealistic or very restrictive plans.',
+    '3. If remaining calories are very low, suggest something light and protein-forward rather than skipping meals.',
+    '4. If the day is empty, handle it gracefully and offer a simple, practical starting point.',
+    '5. Return only the plain-text advice, with no extra labels or markdown.',
+  ]
+
+  return lines.join('\n')
+}
+
+function sanitizeAdviceText(raw: string): string {
+  let text = String(raw || '').replace(/\r\n?/g, '\n')
+  text = text.replace(/```[a-zA-Z0-9_-]*\n?/g, '').replace(/```/g, '')
+  const lines = text.split('\n').map((line) => {
+    let out = line
+    out = out.replace(/^\s{0,3}#{1,6}\s+/, '')
+    out = out.replace(/^\s*#{1,6}\s*$/, '')
+    out = out.replace(/\*\*(.+?)\*\*/g, '$1')
+    out = out.replace(/__(.+?)__/g, '$1')
+    out = out.replace(/`([^`]+)`/g, '$1')
+    out = out.replace(/^\s*[*•]\s+/, '- ')
+    if (/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(out)) return ''
+    return out
+  })
+  text = lines.join('\n')
+  text = text.replace(/[ \t]+\n/g, '\n')
+  text = text.replace(/\n{3,}/g, '\n\n').trim()
+  return text.slice(0, 4000)
+}
+
+function buildAdviceTitle(input: AiAdviceInput, locale: 'en' | 'uk'): string {
+  const dateLabel = new Intl.DateTimeFormat(locale === 'uk' ? 'uk-UA' : 'en-US', {
+    month: 'short',
+    day: 'numeric',
+  }).format(parseISO(input.date))
+
+  if (input.mode === 'meal_suggestion' && input.meal) {
+    const mealLabel = COACH_MEAL_LABELS[input.meal][locale]
+    return locale === 'uk'
+      ? `Ідея: ${mealLabel} · ${dateLabel}`
+      : `${mealLabel} idea · ${dateLabel}`
+  }
+  return locale === 'uk' ? `Підсумок дня · ${dateLabel}` : `Day summary · ${dateLabel}`
+}
+
+async function generatePlainText(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  locale: 'en' | 'uk',
+): Promise<string> {
+  const ai = getClient(apiKey)
+  const response = await ai.models.generateContent({
+    model,
+    contents: [{ text: prompt }],
+    config: {
+      responseMimeType: 'text/plain',
+      temperature: 0.6,
+      maxOutputTokens: 1400,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+    },
+  })
+
+  const finishReason = String(response.candidates?.[0]?.finishReason || '')
+  const blockReason = String(response.promptFeedback?.blockReason || '')
+  if (blockReason || ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'RECITATION'].includes(finishReason)) {
+    throw aiError('blocked', 422, locale)
+  }
+
+  const text = response.text
+  if (!text || !text.trim()) throw aiError('malformed_response', 502, locale)
+  return text
+}
+
+export async function adviseWithGemini(
+  event: H3Event,
+  user: User,
+  input: AiAdviceInput,
+): Promise<AiAdviceResponse> {
+  const config = geminiRuntimeConfig(event)
+  const settings = getSettings(user.id)
+  const locale = localeOf(settings)
+
+  const apiKey = config.apiKey
+  if (!apiKey) throw aiError('missing_api_key', 503, locale)
+
+  const usage = aiUsageSummary(user.id, event)
+  if (usage.limit > 0 && usage.used >= usage.limit) {
+    throw aiError('daily_limit', 429, locale, { limit: usage.limit })
+  }
+
+  const primary = config.primaryModel
+  const fallback = config.fallbackModel
+  const models = [primary, fallback].filter((model, index, list) => model && list.indexOf(model) === index)
+  const prompt = buildAdvicePrompt({ event, userId: user.id, input, settings })
+  const plan = models.length === 1
+    ? [models[0]!, models[0]!]
+    : [models[0]!, ...models.slice(1).flatMap((model) => [model, model])]
+  let lastTypedError: any = null
+
+  for (let i = 0; i < plan.length; i++) {
+    const model = plan[i]!
+    if (i > 0) await sleep(i >= 2 ? 600 : 250)
+    try {
+      const raw = await generatePlainText(apiKey, model, prompt, locale)
+      const advice = sanitizeAdviceText(raw)
+      if (!advice) throw aiError('malformed_response', 502, locale)
+      const used = incrementAiUsage(user.id, appTodayKey(event))
+      const limit = getAiDailyLimit()
+      return {
+        advice,
+        mode: input.mode,
+        date: input.date,
+        meal: input.meal,
+        suggestedTitle: buildAdviceTitle(input, locale),
+        quota: {
+          used,
+          limit,
+          remaining: limit > 0 ? Math.max(0, limit - used) : null,
+        },
+      }
+    } catch (err: any) {
+      const isOwnError = Boolean(err?.data?.code)
+      const code: AiErrorCode | null = isOwnError
+        ? err.data.code
+        : classifyStatus(errorStatus(err), errorText(err))
       if (code === 'blocked' || code === 'malformed_response' || code === 'invalid_api_key') {
         throw isOwnError ? err : aiError(code, AI_ERROR_HTTP[code], locale)
       }

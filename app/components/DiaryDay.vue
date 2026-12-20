@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Sparkles, AlertCircle, RotateCw, Plus } from '@lucide/vue'
-import type { Entry, Exercise, MealKey, Settings, Targets, WeightLog } from '~~/shared/types'
+import type {
+  AiAdviceMode, CoachMeal, DayNote, Entry, Exercise, MealKey, Settings, Targets, WeightLog,
+} from '~~/shared/types'
 import { MEALS } from '~~/shared/types'
 import { scaleNutrients, sumNutrients, KEY_NUTRIENT_LIMITS, nutrientLimitProgress } from '~~/shared/nutrients'
 import { quoteForDate } from '~/data/quotes'
@@ -29,14 +31,19 @@ const timezone = useAppTimezone()
 const date = computed(() => props.date)
 
 const data = ref<DiaryResponse | null>(null)
+const notes = ref<DayNote[]>([])
 const loading = ref(true)
 const error = ref('')
 let requestSeq = 0
+let notesSeq = 0
 
 const addOpen = ref(false)
 const addMeal = ref<MealKey>('breakfast')
 const aiOpen = ref(false)
 const aiMeal = ref<MealKey>('breakfast')
+const coachOpen = ref(false)
+const coachMode = ref<AiAdviceMode>('meal_suggestion')
+const coachMeal = ref<CoachMeal | null>(null)
 const selectedEntry = ref<Entry | null>(null)
 const detailOpen = ref(false)
 const exerciseOpen = ref(false)
@@ -67,7 +74,28 @@ async function load(showSpinner = true) {
   }
 }
 
-watch(date, () => { load() }, { immediate: true })
+watch(date, () => { load(); loadNotes() }, { immediate: true })
+
+async function loadNotes() {
+  const seq = ++notesSeq
+  try {
+    const res = await $fetch<{ notes: DayNote[] }>('/api/notes', { query: { date: date.value } })
+    if (seq !== notesSeq) return
+    notes.value = res.notes
+  } catch {
+    if (seq === notesSeq) notes.value = []
+  }
+}
+
+function openCoach(payload: { mode: AiAdviceMode; meal: CoachMeal | null }) {
+  coachMode.value = payload.mode
+  coachMeal.value = payload.meal
+  coachOpen.value = true
+}
+
+function onCoachSaved() {
+  loadNotes()
+}
 
 watch(() => route.query.add, (add) => {
   if (add === '1') {
@@ -294,6 +322,13 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
             @add="exerciseOpen = true"
             @delete="deleteExercise"
           />
+
+          <DayNotesCard
+            v-if="notes.length"
+            :notes="notes"
+            :date="date"
+            @changed="loadNotes"
+          />
         </div>
 
         <!-- Right column. On phones it dissolves into the main grid so the
@@ -306,10 +341,12 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
             :burned="burned"
             :using-imported="usingImported"
             :is-today="isToday"
+            :is-yesterday="date === addDays(todayKey, -1)"
             :has-entries="entries.length > 0"
             @add="openAdd(mealForNow())"
             @ai="openAi(mealForNow())"
             @copy-yesterday="copyYesterdayMeal()"
+            @coach="openCoach"
           />
 
           <NutrientPanel
@@ -361,6 +398,15 @@ function onWeightSaved(payload: { weight: WeightLog; settings: Settings; targets
       :meal="aiMeal"
       @close="aiOpen = false"
       @saved="aiOpen = false; onSaved()"
+    />
+
+    <AiCoachSheet
+      :open="coachOpen"
+      :date="date"
+      :mode="coachMode"
+      :meal="coachMeal"
+      @close="coachOpen = false"
+      @saved="onCoachSaved"
     />
 
     <EntryDetailSheet
