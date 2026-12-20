@@ -1,6 +1,6 @@
 import { MEALS } from '~~/shared/types'
 import type { MealKey } from '~~/shared/types'
-import { isFutureISO, isValidISO } from '~~/shared/dates'
+import { isValidISO } from '~~/shared/dates'
 
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Entry not found' })
 
   const date = isValidISO(body.date) ? body.date : row.date
-  if (isFutureISO(date)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
+  if (isFutureDate(date, event)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
   const meal = MEALS.includes(body.meal) ? (body.meal as MealKey) : row.meal
   const sortRow = db.prepare(
     'SELECT COALESCE(MAX(sort), 0) AS m FROM entries WHERE user_id = ? AND date = ? AND meal = ?',

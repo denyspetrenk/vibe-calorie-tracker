@@ -10,7 +10,7 @@ const routeDate = computed(() => {
 })
 
 const nav = computed(() => [
-  { to: `/day/${todayISO()}`, label: t('navDiary'), active: route.path.startsWith('/day') || route.path === '/' },
+  { to: '/', label: t('navDiary'), active: route.path.startsWith('/day') || route.path === '/' },
   { to: '/stats', label: t('navStats'), active: route.path.startsWith('/stats') },
   { to: '/settings', label: t('navSettings'), active: route.path.startsWith('/settings') },
 ])

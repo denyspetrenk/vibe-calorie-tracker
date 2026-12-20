@@ -1,11 +1,11 @@
-import { isFutureISO, isValidISO, todayISO } from '~~/shared/dates'
+import { isValidISO } from '~~/shared/dates'
 import { computeTargets } from '~~/shared/units'
 
 export default defineEventHandler((event) => {
   const user = requireUser(event)
   const query = getQuery(event)
-  const date = isValidISO(query.date) ? query.date : todayISO()
-  if (isFutureISO(date)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
+  const date = isValidISO(query.date) ? query.date : appTodayKey(event)
+  if (isFutureDate(date, event)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
   const db = useDb()
 
   const entries = (db.prepare(

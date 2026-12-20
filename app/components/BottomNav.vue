@@ -17,7 +17,7 @@ const isSettings = computed(() => route.path.startsWith('/settings'))
   >
     <div class="mx-auto grid w-full max-w-md grid-cols-3">
       <NuxtLink
-        :to="`/day/${todayISO()}`"
+        to="/"
         class="flex min-w-0 flex-col items-center gap-1 px-2 py-2.5 text-[10px] font-medium transition-colors"
         :class="isDiary ? 'text-[var(--accent)]' : 'text-white/55'"
       >

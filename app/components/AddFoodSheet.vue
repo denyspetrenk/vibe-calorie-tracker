@@ -12,6 +12,8 @@ const emit = defineEmits<{ close: []; saved: [meal: MealKey]; ai: [] }>()
 
 const { t, locale, formatNumber, formatDate, mealLabel } = useI18n()
 const toast = useToast()
+const today = useTodayKey()
+const timezone = useAppTimezone()
 
 type Step = 'browse' | 'amount' | 'custom' | 'quick'
 type Tab = 'recent' | 'favorites' | 'all' | 'custom'
@@ -119,7 +121,7 @@ function resetState() {
   quick.fat = ''
   quick.fiber = ''
   addMeal.value = props.meal
-  addDate.value = clampDateToToday(props.date)
+  addDate.value = clampDateToToday(props.date, new Date(), timezone)
 }
 
 async function loadLists() {
@@ -228,7 +230,7 @@ function chosen(food: Food) {
   unit.value = 'g'
   qty.value = '100'
   addMeal.value = props.meal
-  addDate.value = clampDateToToday(props.date)
+  addDate.value = clampDateToToday(props.date, new Date(), timezone)
   error.value = ''
   step.value = 'amount'
   nextTick(() => { amountReady.value = true })
@@ -264,7 +266,7 @@ function openCustomEdit(food: Food) {
 function openQuick() {
   error.value = ''
   addMeal.value = props.meal
-  addDate.value = clampDateToToday(props.date)
+  addDate.value = clampDateToToday(props.date, new Date(), timezone)
   step.value = 'quick'
 }
 
@@ -301,7 +303,7 @@ async function addFood() {
   const food = selected.value
   if (!food || adding.value) return
   if (grams.value <= 0) { error.value = t('amount') + ' > 0'; return }
-  if (!isValidISO(addDate.value) || isFutureISO(addDate.value)) {
+  if (!isValidISO(addDate.value) || isFutureISO(addDate.value, new Date(), timezone)) {
     error.value = t('futureDateNotAllowed')
     return
   }
@@ -336,7 +338,7 @@ async function saveQuick() {
     error.value = t('caloriesRequired')
     return
   }
-  if (!isValidISO(addDate.value) || isFutureISO(addDate.value)) {
+  if (!isValidISO(addDate.value) || isFutureISO(addDate.value, new Date(), timezone)) {
     error.value = t('futureDateNotAllowed')
     return
   }
@@ -372,7 +374,7 @@ async function onCustomSaved(food: Food, created: boolean) {
   if (created) {
     selected.value = food
     addMeal.value = props.meal
-    addDate.value = clampDateToToday(props.date)
+    addDate.value = clampDateToToday(props.date, new Date(), timezone)
     amountReady.value = false
     unit.value = 'g'
     qty.value = '100'
@@ -439,12 +441,12 @@ async function onCustomDeleted() {
         >{{ tb.label }}</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" class="btn btn-ghost !py-2 text-xs" @click="openQuick">
-          <Zap class="size-3.5" />{{ t('quickAdd') }}
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+        <button type="button" class="btn btn-ghost min-w-0 !py-2 text-xs" @click="openQuick">
+          <Zap class="size-3.5 shrink-0" />{{ t('quickAdd') }}
         </button>
-        <button type="button" class="btn btn-ghost !py-2 text-xs" @click="openCustomNew">
-          <Plus class="size-3.5" />{{ t('customFood') }}
+        <button type="button" class="btn btn-ghost min-w-0 !py-2 text-xs" @click="openCustomNew">
+          <Plus class="size-3.5 shrink-0" />{{ t('customFood') }}
         </button>
       </div>
 
@@ -540,14 +542,14 @@ async function onCustomDeleted() {
           </button>
         </div>
 
-        <div class="mt-4 grid grid-cols-2 gap-3">
-          <div>
+        <div class="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <div class="min-w-0">
             <label class="label" for="af-qty">{{ t('quantity') }}</label>
             <input id="af-qty" v-model="qty" class="field num" type="number" inputmode="decimal" step="any" min="0.01">
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="label" for="af-unit">{{ t('unit') }}</label>
-            <select id="af-unit" v-model="unit" class="field">
+            <select id="af-unit" v-model="unit" class="field w-full min-w-0 max-w-full box-border appearance-none">
               <option v-for="u in units" :key="u" :value="u">{{ unitLabel(u, locale) }}</option>
             </select>
           </div>
@@ -589,16 +591,16 @@ async function onCustomDeleted() {
         </p>
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="min-w-0">
           <label class="label" for="af-meal">{{ t('meal') }}</label>
-          <select id="af-meal" v-model="addMeal" class="field">
+          <select id="af-meal" v-model="addMeal" class="field w-full min-w-0 max-w-full box-border appearance-none">
             <option v-for="m in MEALS" :key="m" :value="m">{{ mealLabel(m) }}</option>
           </select>
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="af-date">{{ t('date') }}</label>
-          <input id="af-date" v-model="addDate" class="field" type="date" :max="todayISO()">
+          <input id="af-date" v-model="addDate" class="field w-full min-w-0 max-w-full box-border appearance-none" type="date" :max="today">
         </div>
       </div>
 
@@ -633,38 +635,38 @@ async function onCustomDeleted() {
         <label class="label" for="q-name">{{ t('foodName') }}</label>
         <input id="q-name" v-model="quick.name" class="field" type="text" maxlength="120" :placeholder="t('quickAddNamePlaceholder')">
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <div class="min-w-0">
           <label class="label" for="q-cal">{{ t('calories') }} *</label>
           <input id="q-cal" v-model="quick.calories" class="field num" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="q-protein">{{ t('protein') }} ({{ t('gramsShort') }})</label>
           <input id="q-protein" v-model="quick.protein" class="field num" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="q-carbs">{{ t('carbs') }} ({{ t('gramsShort') }})</label>
           <input id="q-carbs" v-model="quick.carbs" class="field num" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="q-fat">{{ t('fat') }} ({{ t('gramsShort') }})</label>
           <input id="q-fat" v-model="quick.fat" class="field num" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="q-fiber">{{ t('fiber') }} ({{ t('gramsShort') }})</label>
           <input id="q-fiber" v-model="quick.fiber" class="field num" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="min-w-0">
           <label class="label" for="q-meal">{{ t('meal') }}</label>
-          <select id="q-meal" v-model="addMeal" class="field">
+          <select id="q-meal" v-model="addMeal" class="field w-full min-w-0 max-w-full box-border appearance-none">
             <option v-for="m in MEALS" :key="m" :value="m">{{ mealLabel(m) }}</option>
           </select>
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="q-date">{{ t('date') }}</label>
-          <input id="q-date" v-model="addDate" class="field" type="date" :max="todayISO()">
+          <input id="q-date" v-model="addDate" class="field w-full min-w-0 max-w-full box-border appearance-none" type="date" :max="today">
         </div>
       </div>
 

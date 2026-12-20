@@ -6,7 +6,8 @@ const emit = defineEmits<{ change: [date: string] }>()
 
 const { t, formatDate } = useI18n()
 
-const today = computed(() => todayISO())
+const today = useTodayKey()
+const timezone = useAppTimezone()
 const isToday = computed(() => props.date >= today.value)
 const canGoNext = computed(() => props.date < today.value)
 const label = computed(() => {
@@ -25,7 +26,7 @@ function goNext() {
 function onDateChange(e: Event) {
   const input = e.target as HTMLInputElement
   const value = input.value
-  if (!isValidISO(value) || isFutureISO(value)) {
+  if (!isValidISO(value) || isFutureISO(value, new Date(), timezone)) {
     input.value = props.date
     return
   }
@@ -68,7 +69,7 @@ function onDateChange(e: Event) {
       v-if="!isToday"
       type="button"
       class="ml-0.5 shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white/85 transition-colors hover:bg-white/15"
-      @click="emit('change', todayISO())"
+      @click="emit('change', today)"
     >
       {{ label }}
     </button>

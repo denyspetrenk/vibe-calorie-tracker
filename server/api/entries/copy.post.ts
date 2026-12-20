@@ -1,6 +1,6 @@
 import { MEALS } from '~~/shared/types'
 import type { MealKey } from '~~/shared/types'
-import { isFutureISO, isValidISO } from '~~/shared/dates'
+import { isValidISO } from '~~/shared/dates'
 
 export default defineEventHandler(async (event) => {
   const user = requireUser(event)
@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   if (!isValidISO(fromDate) || !isValidISO(toDate)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid dates' })
   }
-  if (isFutureISO(fromDate) || isFutureISO(toDate)) {
+  if (isFutureDate(fromDate, event) || isFutureDate(toDate, event)) {
     throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
   }
   const fromMeal = MEALS.includes(body.fromMeal) ? (body.fromMeal as MealKey) : null

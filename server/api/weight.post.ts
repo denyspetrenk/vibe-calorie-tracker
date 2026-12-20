@@ -1,4 +1,4 @@
-import { isFutureISO, isValidISO } from '~~/shared/dates'
+import { isValidISO } from '~~/shared/dates'
 import { computeTargets } from '~~/shared/units'
 
 export default defineEventHandler(async (event) => {
@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const db = useDb()
   const date = body.date
   if (!isValidISO(date)) throw createError({ statusCode: 400, statusMessage: 'Invalid date' })
-  if (isFutureISO(date)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
+  if (isFutureDate(date, event)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
   const weightKg = Number(body.weightKg)
   if (!Number.isFinite(weightKg) || weightKg < 20 || weightKg > 500) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid weight' })

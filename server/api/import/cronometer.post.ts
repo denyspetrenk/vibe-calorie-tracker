@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (mode === 'commit') {
-    return commitCronometerFiles(user.id, files, replace)
+    return commitCronometerFiles(user.id, files, replace, appTimezone(event))
   }
-  return previewCronometerFiles(files)
+  return previewCronometerFiles(files, appTimezone(event))
 })

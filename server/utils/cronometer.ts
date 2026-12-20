@@ -1,7 +1,7 @@
 import { NUTRIENTS, normalizeNutrients } from '~~/shared/nutrients'
 import { MEALS } from '~~/shared/types'
 import type { MealKey, UnitKey } from '~~/shared/types'
-import { addDays, isFutureISO, isValidISO, pad2, toISO } from '~~/shared/dates'
+import { DEFAULT_TIMEZONE, addDays, isFutureISO, isValidISO, pad2, toISO } from '~~/shared/dates'
 import { normHeader, parseCsv, parseNumberCell } from './csv'
 
 export type CronFileType = 'servings' | 'exercises' | 'biometrics' | 'dailysummary' | 'unknown'
@@ -113,7 +113,7 @@ function classifyFile(fileName: string, headers: string[]): CronFileType {
   return 'unknown'
 }
 
-export function analyzeCronometerFile(fileName: string, text: string): AnalyzedFile {
+export function analyzeCronometerFile(fileName: string, text: string, timezone: string = DEFAULT_TIMEZONE): AnalyzedFile {
   const out: AnalyzedFile = {
     name: fileName, type: 'unknown', rowCount: 0, skipped: 0, errors: [],
     servings: [], exercises: [], weights: [], daily: [],
@@ -159,7 +159,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
       const row = rows[r]!
       const date = parseCronometerDate(get(row, dateCol))
       const name = String(get(row, nameCol) || '').trim()
-      if (!date || isFutureISO(date) || !name) { out.skipped++; continue }
+      if (!date || isFutureISO(date, new Date(), timezone) || !name) { out.skipped++; continue }
       const amountRaw = parseNumberCell(get(row, amountCol))
       const amount = amountRaw > 0 ? amountRaw : 100
       const { unit, factor } = mapUnit(get(row, unitCol))
@@ -199,7 +199,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
       const row = rows[r]!
       const date = parseCronometerDate(get(row, dateCol))
       const name = String(get(row, nameCol) || get(row, findCol(norm, ['notes', 'description'])) || 'Exercise').trim()
-      if (!date || isFutureISO(date)) { out.skipped++; continue }
+      if (!date || isFutureISO(date, new Date(), timezone)) { out.skipped++; continue }
       const minutes = Math.max(0, parseNumberCell(get(row, minutesCol)))
       const calories = Math.max(0, parseNumberCell(get(row, calCol)))
       if (!name && !calories) { out.skipped++; continue }
@@ -228,7 +228,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
         const date = parseCronometerDate(get(row, dateCol))
         const metric = String(get(row, metricCol) || '').toLowerCase()
         if (!date || !metric.includes('weight')) continue
-        if (isFutureISO(date)) { out.skipped++; continue }
+        if (isFutureISO(date, new Date(), timezone)) { out.skipped++; continue }
         const value = parseNumberCell(get(row, valueCol))
         if (!(value > 0)) { out.skipped++; continue }
         const unit = String(get(row, unitCol) || '').toLowerCase()
@@ -241,7 +241,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
       for (let r = 1; r < rows.length; r++) {
         const row = rows[r]!
         const date = parseCronometerDate(get(row, dateCol))
-        if (!date || isFutureISO(date)) { out.skipped++; continue }
+        if (!date || isFutureISO(date, new Date(), timezone)) { out.skipped++; continue }
         const value = parseNumberCell(get(row, weightCol))
         if (!(value > 0)) { out.skipped++; continue }
         const lb = headerIsLb || value > 300
@@ -271,7 +271,7 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
     for (let r = 1; r < rows.length; r++) {
       const row = rows[r]!
       const date = parseCronometerDate(get(row, dateCol))
-      if (!date || isFutureISO(date)) { out.skipped++; continue }
+      if (!date || isFutureISO(date, new Date(), timezone)) { out.skipped++; continue }
       const calories = parseNumberCell(get(row, cols.calories))
       if (!(calories > 0)) { out.skipped++; continue }
       out.daily.push({
@@ -290,8 +290,8 @@ export function analyzeCronometerFile(fileName: string, text: string): AnalyzedF
   return out
 }
 
-export function previewCronometerFiles(files: Array<{ name: string; text: string }>) {
-  const analyzed = files.map((f) => analyzeCronometerFile(f.name, f.text))
+export function previewCronometerFiles(files: Array<{ name: string; text: string }>, timezone: string = DEFAULT_TIMEZONE) {
+  const analyzed = files.map((f) => analyzeCronometerFile(f.name, f.text, timezone))
   const fileSummaries = analyzed.map((a) => {
     const days = new Set<string>()
     for (const s of a.servings) days.add(s.date)
@@ -326,8 +326,8 @@ export function previewCronometerFiles(files: Array<{ name: string; text: string
   }
 }
 
-export function commitCronometerFiles(userId: number, files: Array<{ name: string; text: string }>, replace: boolean) {
-  const analyzed = files.map((f) => analyzeCronometerFile(f.name, f.text))
+export function commitCronometerFiles(userId: number, files: Array<{ name: string; text: string }>, replace: boolean, timezone: string = DEFAULT_TIMEZONE) {
+  const analyzed = files.map((f) => analyzeCronometerFile(f.name, f.text, timezone))
   const db = useDb()
 
   const servings = analyzed.flatMap((a) => a.servings)

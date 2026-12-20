@@ -76,6 +76,13 @@ export default defineNuxtConfig({
   runtimeConfig: {
     dataDir: process.env.DATA_DIR || './data',
     inviteCode: process.env.APP_INVITE_CODE || 'caloriboo',
+    // Calendar day and daily AI quota reset timezone. Keep this in sync with TZ
+    // in docker-compose.yml so server logs and day keys agree.
+    appTimezone: process.env.APP_TIMEZONE || 'Europe/Kyiv',
+    // Public copy lets the client resolve "today" in the same timezone as the server.
+    public: {
+      appTimezone: process.env.APP_TIMEZONE || 'Europe/Kyiv',
+    },
     // Server-only Gemini settings. Private runtimeConfig keys are never sent to the client bundle.
     // The API key is intentionally not inlined at build time: the server reads
     // process.env.GEMINI_API_KEY (or NUXT_GEMINI_API_KEY) at runtime.

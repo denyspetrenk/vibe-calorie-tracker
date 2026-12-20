@@ -151,12 +151,12 @@ async function removeFood() {
         <label class="label" for="cf-name">{{ t('foodName') }} *</label>
         <input id="cf-name" v-model="name" class="field" type="text" maxlength="120" :placeholder="t('namePlaceholder')" required>
       </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <div class="min-w-0">
           <label class="label" for="cf-brand">{{ t('brand') }}</label>
           <input id="cf-brand" v-model="brand" class="field" type="text" maxlength="80" :placeholder="t('brandPlaceholder')">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="cf-serving">{{ t('servingSizeGrams') }}</label>
           <div class="relative">
             <input id="cf-serving" v-model="servingG" class="field num pr-9" type="number" inputmode="decimal" step="any" min="0.1">
@@ -231,8 +231,8 @@ async function removeFood() {
       </button>
       <div v-if="showUnits" class="border-t border-white/8 px-4 pb-4 pt-3">
         <p class="mb-3 text-xs text-white/40">{{ t('unitWeightsHint') }}</p>
-        <div class="grid grid-cols-2 gap-3">
-          <div v-for="u in unitFields" :key="u.key">
+        <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <div v-for="u in unitFields" :key="u.key" class="min-w-0">
             <label class="label !mb-1 !text-[10px]" :for="`cf-unit-${u.key}`">{{ u.label }}</label>
             <div class="relative">
               <input :id="`cf-unit-${u.key}`" v-model="unitForm[u.key]" class="field num !py-2 pr-8" type="number" inputmode="decimal" step="any" min="0" placeholder="—">

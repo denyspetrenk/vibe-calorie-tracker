@@ -7,7 +7,9 @@ services:
     ports:
       - "5879:5879"
     environment:
+      TZ: ${TZ:-Europe/Kyiv}
       DATA_DIR: /data
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Kyiv}
       APP_INVITE_CODE: ${APP_INVITE_CODE:-caloriboo}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}

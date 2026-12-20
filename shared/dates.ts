@@ -1,5 +1,31 @@
+export const DEFAULT_TIMEZONE = 'Europe/Kyiv'
+
 export function pad2(n: number): string {
   return n < 10 ? `0${n}` : `${n}`
+}
+
+/**
+ * Calendar day key (YYYY-MM-DD) for a timezone. Defaults to Europe/Kyiv so
+ * entries logged between 00:00 and 02:59 local time always land on the
+ * current Kyiv day instead of the previous UTC day.
+ */
+export function getTodayKey(tz: string = DEFAULT_TIMEZONE, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
+
+/** Hour (0-23) in a timezone. Used for "meal for now" defaults. */
+export function getCurrentHour(tz: string = DEFAULT_TIMEZONE, now: Date = new Date()): number {
+  const hour = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz,
+    hour: '2-digit',
+    hour12: false,
+  }).format(now)
+  return Number(hour) % 24
 }
 
 export function toISO(date: Date): string {
@@ -15,16 +41,16 @@ export function isValidISO(iso: unknown): iso is string {
   return typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) && !Number.isNaN(parseISO(iso).getTime())
 }
 
-export function todayISO(now: Date = new Date()): string {
-  return toISO(now)
+export function todayISO(now: Date = new Date(), tz: string = DEFAULT_TIMEZONE): string {
+  return getTodayKey(tz, now)
 }
 
-export function isFutureISO(iso: string, now: Date = new Date()): boolean {
-  return isValidISO(iso) && iso > todayISO(now)
+export function isFutureISO(iso: string, now: Date = new Date(), tz: string = DEFAULT_TIMEZONE): boolean {
+  return isValidISO(iso) && iso > todayISO(now, tz)
 }
 
-export function clampDateToToday(iso: string): string {
-  return isValidISO(iso) && !isFutureISO(iso) ? iso : todayISO()
+export function clampDateToToday(iso: string, now: Date = new Date(), tz: string = DEFAULT_TIMEZONE): string {
+  return isValidISO(iso) && !isFutureISO(iso, now, tz) ? iso : todayISO(now, tz)
 }
 
 export function nowISO(): string {

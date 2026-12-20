@@ -57,10 +57,13 @@ onBeforeUnmount(() => {
               <X class="size-4" />
             </button>
           </div>
-          <div class="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6 sm:pb-6">
+          <div
+            class="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 sm:px-6"
+            :class="$slots.footer ? 'pb-5 sm:pb-6' : 'pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6'"
+          >
             <slot />
           </div>
-          <div v-if="$slots.footer" class="shrink-0 border-t border-white/10 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6">
+          <div v-if="$slots.footer" class="shrink-0 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-6">
             <slot name="footer" />
           </div>
         </div>

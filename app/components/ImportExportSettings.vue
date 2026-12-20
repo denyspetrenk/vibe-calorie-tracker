@@ -5,6 +5,7 @@ import {
 
 const { t, formatDate, formatNumber } = useI18n()
 const toast = useToast()
+const todayKey = useTodayKey()
 
 type ImportType = 'servings' | 'exercises' | 'biometrics' | 'dailysummary' | 'unknown'
 
@@ -136,7 +137,7 @@ async function downloadExport() {
     const blob = await $fetch<Blob>('/api/export', { responseType: 'blob' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    const stamp = todayISO().replaceAll('-', '')
+    const stamp = todayKey.value.replaceAll('-', '')
     a.href = url
     a.download = `caloriboo-export-${stamp}.zip`
     document.body.appendChild(a)

@@ -104,12 +104,12 @@ async function submit() {
         <input id="ex-name" v-model="name" class="field" type="text" maxlength="80" :placeholder="t('exerciseCustom')">
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <div class="min-w-0">
           <label class="label" for="ex-min"><Timer class="mr-1 inline size-3.5 -translate-y-px" />{{ t('minutes') }}</label>
           <input id="ex-min" v-model="minutes" class="field num" type="number" inputmode="numeric" min="0" max="1440" step="1">
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="ex-cal"><Flame class="mr-1 inline size-3.5 -translate-y-px" />{{ t('caloriesBurned') }}</label>
           <input id="ex-cal" v-model="calories" class="field num" type="number" inputmode="numeric" min="0" max="20000" step="1" @input="onCaloriesInput">
         </div>

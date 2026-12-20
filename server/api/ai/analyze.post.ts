@@ -26,6 +26,6 @@ export default defineEventHandler(async (event): Promise<AiAnalyzeResponse> => {
     body = null
   }
 
-  const input = parseAiAnalyzeInput(body, locale)
+  const input = parseAiAnalyzeInput(body, locale, appTimezone(event))
   return await analyzeWithGemini(event, user, input)
 })

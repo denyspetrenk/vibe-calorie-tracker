@@ -15,6 +15,8 @@ const emit = defineEmits<{ close: []; saved: [meal: MealKey] }>()
 
 const { t, formatNumber, formatDate, mealLabel } = useI18n()
 const toast = useToast()
+const today = useTodayKey()
+const timezone = useAppTimezone()
 
 const MAX_DESCRIPTION = 500
 const MAX_TAGS = 8
@@ -112,7 +114,7 @@ const AI_ERROR_KEYS: Record<string, MessageKey> = {
 
 const phase = ref<'input' | 'review'>('input')
 const meal = ref<MealKey>('breakfast')
-const date = ref(todayISO())
+const date = ref(today.value)
 const description = ref('')
 const tags = ref<string[]>([])
 const customTag = ref('')
@@ -231,7 +233,7 @@ watch(() => props.open, (open) => {
   if (open) {
     resetAll()
     meal.value = props.meal
-    date.value = clampDateToToday(props.date)
+    date.value = clampDateToToday(props.date, new Date(), timezone)
     loadUsage()
   } else {
     revokePreview()
@@ -347,7 +349,7 @@ async function analyze() {
     error.value = t('aiTooManyTags', { max: MAX_TAGS })
     return
   }
-  if (!isValidISO(date.value) || isFutureISO(date.value)) {
+  if (!isValidISO(date.value) || isFutureISO(date.value, new Date(), timezone)) {
     error.value = t('aiFutureDateError')
     return
   }
@@ -405,7 +407,9 @@ function discard() {
 }
 
 function onDateChange() {
-  if (!isValidISO(date.value) || isFutureISO(date.value)) date.value = clampDateToToday(date.value)
+  if (!isValidISO(date.value) || isFutureISO(date.value, new Date(), timezone)) {
+    date.value = clampDateToToday(date.value, new Date(), timezone)
+  }
 }
 
 function sanitizeSaveTotals(): AiNutrients {
@@ -429,7 +433,7 @@ async function saveToDiary() {
   if (saving.value) return
   error.value = ''
   errorCode.value = ''
-  if (!isValidISO(date.value) || isFutureISO(date.value)) {
+  if (!isValidISO(date.value) || isFutureISO(date.value, new Date(), timezone)) {
     error.value = t('aiFutureDateError')
     return
   }
@@ -618,21 +622,21 @@ async function saveToDiary() {
       </section>
 
       <!-- Meal/date -->
-      <div class="grid grid-cols-2 gap-3">
-        <div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="min-w-0">
           <label class="label" for="ai-meal">{{ t('meal') }}</label>
-          <select id="ai-meal" v-model="meal" class="field">
+          <select id="ai-meal" v-model="meal" class="field w-full min-w-0 max-w-full box-border appearance-none">
             <option v-for="m in MEALS" :key="m" :value="m">{{ mealLabel(m) }}</option>
           </select>
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="label" for="ai-date">{{ t('date') }}</label>
           <input
             id="ai-date"
             v-model="date"
-            class="field"
+            class="field w-full min-w-0 max-w-full appearance-none box-border"
             type="date"
-            :max="todayISO()"
+            :max="today"
             @change="onDateChange"
           >
         </div>
@@ -693,21 +697,21 @@ async function saveToDiary() {
           >
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="min-w-0">
             <label class="label" for="ai-review-meal">{{ t('meal') }}</label>
-            <select id="ai-review-meal" v-model="meal" class="field">
+            <select id="ai-review-meal" v-model="meal" class="field w-full min-w-0 max-w-full box-border appearance-none">
               <option v-for="m in MEALS" :key="m" :value="m">{{ mealLabel(m) }}</option>
             </select>
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="label" for="ai-review-date">{{ t('date') }}</label>
             <input
               id="ai-review-date"
               v-model="date"
-              class="field"
+              class="field w-full min-w-0 max-w-full appearance-none box-border"
               type="date"
-              :max="todayISO()"
+              :max="today"
               @change="onDateChange"
             >
           </div>
@@ -846,12 +850,12 @@ async function saveToDiary() {
           <Plus v-else class="size-4" />
           {{ saving ? t('aiSaving') : t('aiSaveToDiary') }}
         </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="btn btn-ghost !py-2.5 text-xs" :disabled="saving" @click="editInputs">
-            <ArrowLeft class="size-3.5" />{{ t('aiEditInputs') }}
+        <div class="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+          <button type="button" class="btn btn-ghost min-w-0 px-3 !py-2.5 text-xs" :disabled="saving" @click="editInputs">
+            <ArrowLeft class="size-3.5 shrink-0" /><span class="min-w-0 truncate">{{ t('aiEditInputs') }}</span>
           </button>
-          <button type="button" class="btn btn-ghost !py-2.5 text-xs" :disabled="saving" @click="discard">
-            <Trash2 class="size-3.5" />{{ t('aiDiscard') }}
+          <button type="button" class="btn btn-ghost min-w-0 px-3 !py-2.5 text-xs" :disabled="saving" @click="discard">
+            <Trash2 class="size-3.5 shrink-0" /><span class="min-w-0 truncate">{{ t('aiDiscard') }}</span>
           </button>
         </div>
       </div>

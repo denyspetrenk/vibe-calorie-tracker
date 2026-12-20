@@ -1,6 +1,6 @@
 import { MEALS } from '~~/shared/types'
 import type { MealKey, UnitKey } from '~~/shared/types'
-import { isFutureISO, isValidISO } from '~~/shared/dates'
+import { isValidISO } from '~~/shared/dates'
 import { normalizeNutrients } from '~~/shared/nutrients'
 import { gramsPerUnit, toGrams } from '~~/shared/units'
 
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const date = body.date
   const meal = body.meal as MealKey
   if (!isValidISO(date)) throw createError({ statusCode: 400, statusMessage: 'Invalid date' })
-  if (isFutureISO(date)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
+  if (isFutureDate(date, event)) throw createError({ statusCode: 400, statusMessage: 'Future dates are not allowed' })
   if (!MEALS.includes(meal)) throw createError({ statusCode: 400, statusMessage: 'Invalid meal' })
 
   let name = String(body.name || '').trim()

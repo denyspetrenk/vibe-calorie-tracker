@@ -29,7 +29,7 @@ async function submit() {
       inviteCode: inviteCode.value.trim(),
     })
     toast.success(t('setupTitle'))
-    await navigateTo(`/day/${todayISO()}`)
+    await navigateTo('/')
   } catch (err) {
     error.value = apiErrorMessage(err, t('error'))
   } finally {

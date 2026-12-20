@@ -112,6 +112,8 @@ docker compose up -d --build
 | Variable                    | Default            | Purpose                                                                 |
 | --------------------------- | ------------------ | ----------------------------------------------------------------------- |
 | `APP_INVITE_CODE`           | `caloriboo`        | Code required at `/register` for additional accounts. Change it!        |
+| `APP_TIMEZONE`              | `Europe/Kyiv`      | Timezone used for "today", future-date guards and the daily AI quota.  |
+| `TZ`                        | `Europe/Kyiv`      | Container OS timezone (set in `docker-compose.yml`).                    |
 | `DATA_DIR`                  | `./data`           | Directory for `caloriboo.db` (`/data` in Docker).                       |
 | `PORT`                      | `5879`             | HTTP port (the Docker image defaults to 5879 and exposes it).           |
 | `GEMINI_API_KEY`            | empty              | Google AI Studio API key for the AI Food Analyzer. Server-side only.    |

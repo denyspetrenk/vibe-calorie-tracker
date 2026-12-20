@@ -28,7 +28,7 @@ ENV NODE_ENV=production \
     NITRO_HOST=0.0.0.0 \
     DATA_DIR=/data
 
-RUN apk add --no-cache su-exec
+RUN apk add --no-cache su-exec tzdata
 
 COPY --from=build /app/.output ./.output
 COPY --from=build /app/package.json ./package.json

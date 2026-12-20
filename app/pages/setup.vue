@@ -26,7 +26,7 @@ async function submit() {
       locale: locale.value,
     })
     toast.success(t('setupTitle'))
-    await navigateTo(`/day/${todayISO()}`)
+    await navigateTo('/')
   } catch (err) {
     const msg = apiErrorMessage(err, t('error'))
     error.value = msg

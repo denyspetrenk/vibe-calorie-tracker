@@ -208,9 +208,9 @@ const weightUnit = computed(() => (units.value === 'imperial' ? t('lb') : t('kg'
         <label class="label" for="pf-age">{{ t('age') }}</label>
         <input id="pf-age" v-model="age" class="field num" type="number" inputmode="numeric" min="10" max="120" required>
       </div>
-      <div>
+      <div class="min-w-0">
         <label class="label" for="pf-sex">{{ t('sex') }}</label>
-        <select id="pf-sex" v-model="sex" class="field">
+        <select id="pf-sex" v-model="sex" class="field w-full min-w-0 max-w-full box-border appearance-none">
           <option value="female">{{ t('female') }}</option>
           <option value="male">{{ t('male') }}</option>
         </select>
@@ -230,21 +230,21 @@ const weightUnit = computed(() => (units.value === 'imperial' ? t('lb') : t('kg'
         </div>
       </div>
 
-      <div class="col-span-2">
+      <div class="col-span-2 min-w-0">
         <label class="label" for="pf-activity">{{ t('activity') }}</label>
-        <select id="pf-activity" v-model="activity" class="field">
+        <select id="pf-activity" v-model="activity" class="field w-full min-w-0 max-w-full box-border appearance-none">
           <option v-for="o in activityOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
       </div>
-      <div :class="goal === 'maintain' ? 'col-span-2 sm:col-span-1' : ''">
+      <div class="min-w-0" :class="goal === 'maintain' ? 'col-span-2 sm:col-span-1' : ''">
         <label class="label" for="pf-goal">{{ t('goal') }}</label>
-        <select id="pf-goal" v-model="goal" class="field">
+        <select id="pf-goal" v-model="goal" class="field w-full min-w-0 max-w-full box-border appearance-none">
           <option v-for="o in goalOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
       </div>
-      <div v-if="goal !== 'maintain'">
+      <div v-if="goal !== 'maintain'" class="min-w-0">
         <label class="label" for="pf-rate">{{ t('rate') }} (kg/week)</label>
-        <select id="pf-rate" v-model="rate" class="field num">
+        <select id="pf-rate" v-model="rate" class="field w-full min-w-0 max-w-full box-border appearance-none num">
           <option v-for="o in rateOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
       </div>

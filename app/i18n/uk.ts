@@ -440,7 +440,7 @@ const uk: Record<MessageKey, string> = {
   aiSaveToMyFoodsHint: 'Збереже багаторазовий власний продукт із значеннями на 100 г із цієї оцінки.',
   aiSaveToDiary: 'Зберегти в щоденник',
   aiSaving: 'Зберігаємо…',
-  aiEditInputs: 'Змінити дані / повторити',
+  aiEditInputs: 'Змінити / повторити',
   aiDiscard: 'Відхилити',
   aiSaved: 'Додано до {meal}',
   aiResultTitle: 'Оцінка AI',

@@ -13,7 +13,7 @@ import type {
   User,
 } from '~~/shared/types'
 import { MEALS } from '~~/shared/types'
-import { isFutureISO, isValidISO, todayISO } from '~~/shared/dates'
+import { DEFAULT_TIMEZONE, isFutureISO, isValidISO } from '~~/shared/dates'
 import { scaleNutrients, sumNutrients } from '~~/shared/nutrients'
 import { computeTargets } from '~~/shared/units'
 
@@ -182,9 +182,9 @@ export function getAiDailyLimit(): number {
   return geminiRuntimeConfig().maxDailyRequests
 }
 
-export function aiUsageSummary(userId: number): AiUsage {
+export function aiUsageSummary(userId: number, event?: H3Event): AiUsage {
   const limit = getAiDailyLimit()
-  const used = getAiUsageCount(userId, todayISO())
+  const used = getAiUsageCount(userId, appTodayKey(event))
   return {
     used,
     limit,
@@ -200,10 +200,10 @@ function normalizeBase64(raw: string): string {
   return withoutPrefix.replace(/\s+/g, '')
 }
 
-export function parseAiAnalyzeInput(body: any, locale: 'en' | 'uk'): AiAnalyzeInput {
+export function parseAiAnalyzeInput(body: any, locale: 'en' | 'uk', timezone: string = DEFAULT_TIMEZONE): AiAnalyzeInput {
   const date = typeof body?.date === 'string' ? body.date : ''
   if (!isValidISO(date)) throw aiError('invalid_input', 400, locale)
-  if (isFutureISO(date)) throw aiError('future_date', 400, locale)
+  if (isFutureISO(date, new Date(), timezone)) throw aiError('future_date', 400, locale)
 
   const meal = body?.meal as MealKey
   if (!MEALS.includes(meal)) throw aiError('invalid_input', 400, locale)
@@ -632,7 +632,7 @@ export async function analyzeWithGemini(
   const apiKey = config.apiKey
   if (!apiKey) throw aiError('missing_api_key', 503, locale)
 
-  const usage = aiUsageSummary(user.id)
+  const usage = aiUsageSummary(user.id, event)
   if (usage.limit > 0 && usage.used >= usage.limit) {
     throw aiError('daily_limit', 429, locale, { limit: usage.limit })
   }
@@ -655,7 +655,7 @@ export async function analyzeWithGemini(
     try {
       const text = await generate(apiKey, model, prompt, input.image, locale)
       const analysis = sanitizeAiAnalysis(text, locale)
-      const used = incrementAiUsage(user.id, todayISO())
+      const used = incrementAiUsage(user.id, appTodayKey(event))
       const limit = getAiDailyLimit()
       return {
         analysis,
